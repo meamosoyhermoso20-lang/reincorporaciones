@@ -316,18 +316,18 @@
                 </div>
             </div>
         </main>
-    </div>
-
-    <!-- ==================== MODAL: REGISTRAR / MODIFICAR EXPEDIENTE ==================== -->
-    <div id="record-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <i data-lucide="file-edit" class="w-5 h-5 text-teal-400"></i>
-                    <h3 id="record-modal-title" class="text-base font-bold">Registrar Alumno de Reincorporación / Equivalencia</h3>
-                </div>
-                <button type="button" onclick="closeRecordModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
+                <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Usuarios</span>
+                </button>
+                <button type="button" id="admin-subtab-careers" onclick="switchAdminSubtab('careers')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <span>Licenciaturas</span>
+                </button>
+                <button type="button" id="admin-subtab-github" onclick="switchAdminSubtab('github')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                    <i data-lucide="git-branch" class="w-4 h-4"></i>
+                    <span>Sincronización Global y GitHub</span>
                 </button>
             </div>
 
@@ -363,37 +363,37 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre Completo del Alumno *</label>
-                        <input type="text" id="field-alumno" required placeholder="APELLIDO PATERNO MATERNO NOMBRE(S)"
+                        <input type="text" id="field-alumno" oninput="broadcastLiveFormDraft()" required placeholder="APELLIDO PATERNO MATERNO NOMBRE(S)"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Licenciatura Destino *</label>
-                    <select id="field-licenciatura" onchange="handleRecordCareerSelectChange(this)" required
+                    <select id="field-licenciatura" onchange="handleRecordCareerSelectChange(this); broadcastLiveFormDraft();" required
                         class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                         <option value="">Seleccione una licenciatura...</option>
                     </select>
-                    <input type="text" id="field-licenciatura-custom" placeholder="Escriba el nombre de la licenciatura..."
+                    <input type="text" id="field-licenciatura-custom" oninput="broadcastLiveFormDraft()" placeholder="Escriba el nombre de la licenciatura..."
                         class="hidden mt-2 w-full px-3.5 py-2 bg-white border border-teal-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Grupo Reportado en Acta *</label>
-                        <input type="text" id="field-grupo-acta" required placeholder="Ej. 301-A"
+                        <input type="text" id="field-grupo-acta" oninput="broadcastLiveFormDraft()" required placeholder="Ej. 301-A"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Grupo de Manera Interna *</label>
-                        <input type="text" id="field-grupo-interno" required placeholder="Ej. 302-B"
+                        <input type="text" id="field-grupo-interno" oninput="broadcastLiveFormDraft()" required placeholder="Ej. 302-B"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Observaciones</label>
-                    <textarea id="field-observaciones" rows="3" placeholder="Anotaciones del dictamen, materias equiparadas o seguimiento..."
+                    <textarea id="field-observaciones" oninput="broadcastLiveFormDraft()" rows="3" placeholder="Anotaciones del dictamen, materias equiparadas o seguimiento..."
                         class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></textarea>
                 </div>
 
@@ -526,6 +526,128 @@
                     </div>
                 </div>
             </div>
+
+            <!-- SECCIÓN 3: SINCRONIZACIÓN GLOBAL Y GITHUB -->
+            <div id="admin-section-github" class="hidden p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 bg-slate-50 p-5 rounded-2xl border border-slate-200/80 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="github" class="w-4 h-4 text-slate-900"></i>
+                            <span>Conexión y Respaldo Automático en GitHub</span>
+                        </h4>
+                        <span id="github-sync-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">
+                            No configurado
+                        </span>
+                    </div>
+
+                    <div class="p-3.5 bg-teal-50/80 border border-teal-200/80 rounded-xl space-y-2.5">
+                        <label class="block text-[11px] font-bold text-teal-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-600"></i>
+                            <span>Extracción Automática desde URL o Token</span>
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="gh-auto-url" oninput="autoExtractFromGithubUrl(this.value)" placeholder="Pega aquí la URL de tu repo o archivo JSON de GitHub..."
+                                class="flex-1 px-3 py-1.5 bg-white border border-teal-200 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <button type="button" onclick="autoDetectGithubFromToken()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                                <span>Autodetectar con Token</span>
+                            </button>
+                        </div>
+                        <div id="gh-detected-repos-wrapper" class="hidden pt-1">
+                            <select id="gh-detected-repos" onchange="selectDetectedRepo(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-teal-200 rounded-lg text-xs font-mono text-slate-700">
+                                <option value="">Selecciona un repositorio detectado...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <form id="github-config-form" onsubmit="saveGithubConfig(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Usuario / Organización de GitHub *</label>
+                            <input type="text" id="gh-owner" required placeholder="Ej. control-escolar-institucion"
+                                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre del Repositorio *</label>
+                                <input type="text" id="gh-repo" required placeholder="Ej. reincorporacion-equivalencia-db"
+                                    class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ruta del Archivo JSON *</label>
+                                <input type="text" id="gh-path" required value="data/reincorporacion_equivalencia.json"
+                                    class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Personal Access Token (Fine-grained / Classic) *</label>
+                            <input type="password" id="gh-token" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <p class="text-[11px] text-slate-400 mt-1">Requiere permiso de lectura/escritura en <code>Contents</code> del repositorio.</p>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap gap-2">
+                            <button type="submit" class="flex-1 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Guardar y Sincronizar Ahora</span>
+                            </button>
+                            <button type="button" onclick="pullFromGithubNow()" class="py-2.5 px-3.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Extraer de GitHub</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-5 flex flex-col justify-between bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="space-y-3">
+                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Sincronización Multi-Usuario Activa en GitHub</span>
+                        </h4>
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                Sincronización Multi-Usuario Activa en GitHub
+                            </p>
+                            <p class="text-emerald-800">
+                                Cada alta, edición, eliminación, usuario o licenciatura realizado por cualquier persona se propaga inmediatamente a todos los usuarios conectados y al repositorio configurado.
+                            </p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                            <p class="font-semibold text-slate-700">Última sincronización externa (GitHub):</p>
+                            <p id="github-last-sync-info" class="font-mono text-[11px] text-slate-500">Sincronización en espera...</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-400">Enlace vinculado y respaldo JSON:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="copyGlobalShareLink()" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span>Copiar URL Global Vinculada</span>
+                            </button>
+                            <button type="button" onclick="downloadFullBackupJSON()" class="px-3.5 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5">
+                                <i data-lucide="file-json" class="w-4 h-4"></i>
+                                <span>Descargar JSON</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                <span>Bitácora de Propagación GitHub + Live</span>
+                            </span>
+                            <span id="admin-github-speed-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-semibold">Multi-Usuario Activo</span>
+                        </div>
+                        <div id="admin-github-feed" class="max-h-32 overflow-y-auto bg-slate-900 text-slate-100 rounded-xl p-2.5 space-y-1 font-mono text-[10px]">
+                            <div class="text-slate-400">Esperando propagación en tiempo real hacia GitHub...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -538,10 +660,10 @@
             <h3 id="confirm-title" class="text-base font-bold text-slate-900 text-center">¿Confirmar eliminación?</h3>
             <p id="confirm-message" class="text-xs text-slate-500 text-center mt-2">Esta acción no se puede deshacer.</p>
             <div class="mt-6 flex gap-3">
-                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors">
                     Cancelar
                 </button>
-                <button type="button" onclick="executeConfirmAction()" class="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">
+                <button type="button" id="confirm-action-btn" onclick="executeConfirmAction()" class="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors">
                     Sí, eliminar
                 </button>
             </div>
@@ -567,10 +689,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-slate-800">Firestore Cloud DB</span>
+                            <span class="font-bold text-slate-800">Base Reactiva Cloud</span>
                             <span id="mon-firestore-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Verificando...</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">Persistencia permanente y listeners <code>onSnapshot</code> en tiempo real.</p>
+                        <p class="text-[11px] text-slate-500">Listeners <code>onSnapshot</code> en tiempo real sobre expedientes y usuarios.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                         <div class="flex items-center justify-between">
@@ -609,7 +731,8 @@
 
     <!-- ==================== NOTIFICACIÓN TOAST FLOTANTE ==================== -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
-    <!-- ==================== LÓGICA DE APLICACIÓN (FIRESTORE PERSISTENTE + WEBSOCKETS) ==================== -->
+
+    <!-- ==================== LÓGICA DE APLICACIÓN (FIRESTORE PERSISTENTE + WEBSOCKETS + GITHUB) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -701,13 +824,30 @@
         let lastAppliedUpdatedAt = 0;
         let lastAppliedMutationId = '';
         let lastLocalMutationAt = 0;
+        let liveDraftTimer = null;
+        let activeRemoteDrafts = new Map();
+        let lastAppliedDraftTs = 0;
+        let githubConfig = {
+            owner: "meamosoyhermoso20-lang",
+            repo: "casos-atipicos",
+            path: "data/reincorporacion_equivalencia.json",
+            token: ""
+        };
+        let lastGithubSha = null;
+        let lastGithubApiEtag = null;
+        let githubPushQueue = Promise.resolve();
+        let pendingPushReason = null;
+        let isPushingGithub = false;
+        let githubAuditLog = [];
+        let githubRealtimePollTimer = null;
 
         function escapeHtml(str) {
-            return String(str || '')
+            return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         function normalizeSearchText(str) {
@@ -719,18 +859,32 @@
                 .trim();
         }
 
-        function normalizeTipoTramite(rawTipo) {
-            const norm = normalizeSearchText(rawTipo);
+        function normalizeTipoTramite(raw) {
+            const norm = normalizeSearchText(raw);
             if (norm.includes('equiv') || norm.includes('reval')) return 'Equivalencia';
             return 'Reincorporación';
         }
 
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         function updateLiveStatusBadge(connected, text) {
             const pillText = document.getElementById('live-sync-text');
+            const pillDot = document.getElementById('live-sync-dot');
             const loginSub = document.getElementById('login-sync-subtitle');
             if (pillText && text) pillText.textContent = text;
-            if (loginSub) {
-                loginSub.textContent = `${tramitesData.length} expediente(s) • ${connectedPeersMap.size + 1} sesión(es) en vivo`;
+            if (loginSub && text) loginSub.textContent = text;
+            if (pillDot) {
+                pillDot.className = connected
+                    ? "w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"
+                    : "w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0";
             }
         }
 
@@ -738,13 +892,14 @@
             const badge = document.getElementById('realtime-channels-badge');
             const mqttOk = mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN;
             const ntfyOk = fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN;
-            const activeList = [];
-            if (isFirebaseReady) activeList.push('Cloud-RT');
-            if (mqttOk) activeList.push('MQTT-WSS');
-            if (ntfyOk) activeList.push('Ntfy-WS');
-            if (activeList.length === 0) activeList.push('Mesh-WS');
+            const active = [];
+            if (isFirebaseReady) active.push('Firestore');
+            if (mqttOk) active.push('MQTT-WSS');
+            if (ntfyOk) active.push('Ntfy-WS');
+            if (active.length === 0) active.push('Mesh-WS');
+            const peersCount = connectedPeersMap.size + 1;
             if (badge) {
-                badge.textContent = `● ${activeList.join(' + ')} (${connectedPeersMap.size + 1} en línea)`;
+                badge.textContent = `● ${active.join(' + ')} (${peersCount} en línea)`;
             }
             updateRealtimeMonitorUI();
         }
@@ -799,16 +954,90 @@
             document.getElementById('realtime-monitor-modal')?.classList.add('hidden');
         };
 
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 2000) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                return await fetch(url, { ...options, signal: controller.signal });
-            } finally {
-                clearTimeout(timer);
+        function recordGithubAuditEntry(version, reason, author, channel, latencyMs = null) {
+            const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const speedStr = latencyMs !== null ? ` • ${latencyMs}ms` : '';
+            githubAuditLog.unshift({
+                time: timeStr,
+                version: version || currentStateRevision,
+                reason: reason || 'Sincronización',
+                author: author || 'Usuario',
+                channel: channel || 'GitHub',
+                speed: speedStr
+            });
+            if (githubAuditLog.length > 25) githubAuditLog.length = 25;
+            const speedBadge = document.getElementById('admin-github-speed-badge');
+            if (speedBadge && latencyMs !== null) {
+                speedBadge.textContent = `Último commit: ${latencyMs}ms`;
+            }
+            const feed = document.getElementById('admin-github-feed');
+            if (feed) {
+                feed.innerHTML = githubAuditLog.map(item => `
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-1 last:border-b-0">
+                        <div class="min-w-0">
+                            <span class="text-emerald-400 font-bold">[v${escapeHtml(item.version)}]</span>
+                            <span class="text-teal-300">[${escapeHtml(item.channel)}]</span>
+                            <span class="text-slate-100">${escapeHtml(item.reason)}</span>
+                            <span class="text-slate-400">(${escapeHtml(item.author)})</span>
+                        </div>
+                        <span class="text-amber-300 shrink-0">${escapeHtml(item.time)}${escapeHtml(item.speed)}</span>
+                    </div>
+                `).join('');
             }
         }
 
+        function ensureSharedGithubCredentials() {
+            if (!githubConfig) {
+                githubConfig = {
+                    owner: "meamosoyhermoso20-lang",
+                    repo: "casos-atipicos",
+                    path: "data/reincorporacion_equivalencia.json",
+                    token: ""
+                };
+            }
+            if (!githubConfig.token) {
+                const sharedToken =
+                    (sessionUser && sessionUser.ghToken) ||
+                    (systemUsersData.find(u => u && u.ghToken)?.ghToken) ||
+                    "";
+                if (sharedToken) {
+                    githubConfig.token = sharedToken;
+                    syncUrlHashWithGithubConfig();
+                    updateGithubConfigUI();
+                }
+            }
+            return Boolean(githubConfig && githubConfig.owner && githubConfig.repo && githubConfig.token);
+        }
+
+        function loadSavedGithubConfigLocal() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+                const ghParam = urlParams.get('gh') || hashParams.get('gh');
+                if (ghParam) {
+                    const parsed = JSON.parse(atob(decodeURIComponent(ghParam)));
+                    if (parsed && parsed.owner && parsed.repo) {
+                        githubConfig = { ...githubConfig, ...parsed };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function syncUrlHashWithGithubConfig() {
+            try {
+                if (githubConfig && githubConfig.owner && githubConfig.repo) {
+                    const payload = btoa(JSON.stringify({
+                        owner: githubConfig.owner,
+                        repo: githubConfig.repo,
+                        path: githubConfig.path || 'data/reincorporacion_equivalencia.json',
+                        token: githubConfig.token || ''
+                    }));
+                    window.history.replaceState(null, '', '#gh=' + encodeURIComponent(payload));
+                }
+            } catch (e) {}
+        }
+
+        // ==================== WEBSOCKETS MQTT-WSS + NTFY-WS ====================
         function encodeMqttUtf8(str) {
             const bytes = new TextEncoder().encode(String(str));
             const out = new Uint8Array(2 + bytes.length);
@@ -848,170 +1077,6 @@
             mqttWebSocket.send(buildMqttPacket(0x30, body));
         }
 
-        function sendFastSignalOverAllChannels(payloadObj) {
-            const serialized = JSON.stringify(payloadObj);
-            wsPacketsSent += 1;
-            updateRealtimeMonitorUI();
-            if (broadcastChannel) {
-                try { broadcastChannel.postMessage({ type: 'BUS_SIGNAL', signal: payloadObj }); } catch (e) {}
-            }
-            if (mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN) {
-                try { publishMqttMessage(MQTT_LIVE_TOPIC, serialized); } catch (e) {}
-            } else {
-                mqttOutboxQueue.push(serialized);
-                if (mqttOutboxQueue.length > 25) mqttOutboxQueue.shift();
-                connectMqttWebSocketBus();
-            }
-            if (fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN) {
-                try { fastWebSocket.send(serialized); } catch (e) {}
-            } else {
-                connectPersistentWebSocketBus();
-            }
-            fetchWithTimeout(`https://ntfy.sh/${encodeURIComponent(PUBLIC_LIVE_BUS_TOPIC)}`, {
-                method: 'POST',
-                headers: { 'Title': 'ReincEquivLiveSync', 'Priority': 'urgent' },
-                body: serialized,
-                keepalive: true
-            }, 1500).catch(() => {});
-        }
-
-        function applyIncomingStateSnapshot(snap, sourceLabel = "Servidor en vivo", notifyUser = false) {
-            if (!snap || typeof snap !== 'object') return false;
-            const incomingRev = Number(snap.revision || 0);
-            const incomingUpdatedAt = Number(snap.updatedAt || 0);
-            const incomingMutationId = String(snap.mutationId || '');
-
-            if (incomingMutationId && incomingMutationId === lastAppliedMutationId) return false;
-            if (currentStateRevision > 0 && incomingRev > 0 && incomingRev < currentStateRevision) return false;
-            if (lastAppliedUpdatedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt < lastAppliedUpdatedAt) return false;
-
-            if (Array.isArray(snap.deletedRecordIds)) {
-                snap.deletedRecordIds.forEach(id => deletedRecordIds.add(String(id)));
-            }
-            if (Array.isArray(snap.deletedUserIds)) {
-                snap.deletedUserIds.forEach(id => deletedUserIds.add(String(id)));
-            }
-            if (Array.isArray(snap.deletedCareerNames)) {
-                snap.deletedCareerNames.forEach(c => deletedCareerNames.add(String(c).toLowerCase()));
-            }
-
-            if (Array.isArray(snap.tramites)) {
-                const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
-                const mergedMap = new Map();
-                snap.tramites.forEach(remoteRec => {
-                    const idStr = String(remoteRec.id);
-                    if (deletedRecordIds.has(idStr)) return;
-                    const localRec = localMap.get(idStr);
-                    if (!localRec || Number(remoteRec.updatedAt || 0) >= Number(localRec.updatedAt || 0)) {
-                        mergedMap.set(idStr, remoteRec);
-                        if (!localRec || JSON.stringify(remoteRec) !== JSON.stringify(localRec)) {
-                            recentlyUpdatedRecordIds.add(idStr);
-                            setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
-                        }
-                    } else {
-                        mergedMap.set(idStr, localRec);
-                    }
-                });
-                tramitesData = Array.from(mergedMap.values());
-            }
-
-            if (Array.isArray(snap.users)) {
-                systemUsersData = snap.users.filter(u => !deletedUserIds.has(String(u.id)));
-            }
-            if (Array.isArray(snap.careers)) {
-                systemCareersData = snap.careers.filter(c => !deletedCareerNames.has(String(c).toLowerCase()));
-            }
-
-            if (incomingRev > currentStateRevision) currentStateRevision = incomingRev;
-            if (incomingUpdatedAt > lastAppliedUpdatedAt) lastAppliedUpdatedAt = incomingUpdatedAt;
-            if (incomingMutationId) lastAppliedMutationId = incomingMutationId;
-
-            refreshAllViews();
-            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${snap.reason || sourceLabel}`);
-            if (notifyUser && snap.reason) {
-                const by = snap.updatedBy ? ` por ${snap.updatedBy}` : '';
-                showToast(`Sincronizado en vivo${by}: ${snap.reason}`, "info");
-            }
-            return true;
-        }
-
-        async function processIncomingBusSignal(signal) {
-            if (!signal || typeof signal !== 'object') return;
-            wsPacketsReceived += 1;
-            updateRealtimeMonitorUI();
-            if (signal.eventId) {
-                if (processedEventIds.has(signal.eventId)) return;
-                processedEventIds.add(signal.eventId);
-                if (processedEventIds.size > 300) {
-                    const first = processedEventIds.values().next().value;
-                    processedEventIds.delete(first);
-                }
-            }
-            if (signal.sender) {
-                connectedPeersMap.set(signal.sender, Date.now());
-                updateChannelsStatusBadge();
-            }
-            if (signal.sender === CLIENT_SESSION_ID) return;
-
-            if (signal.sentAt) {
-                lastSyncLatencyMs = Math.max(1, Date.now() - Number(signal.sentAt));
-            }
-            if (signal.type === 'PEER_HEARTBEAT') return;
-
-            if (signal.type === 'REQUEST_FULL_STATE_SYNC') {
-                sendFastSignalOverAllChannels({
-                    eventId: `${CLIENT_SESSION_ID}-${Date.now()}-sync`,
-                    sender: CLIENT_SESSION_ID,
-                    sentAt: Date.now(),
-                    snapshot: buildCurrentStateSnapshot('Sincronización inicial')
-                });
-                return;
-            }
-
-            if (signal.type === 'INSTANT_DELTA_SYNC') {
-                let changed = false;
-                if (Array.isArray(signal.deletedRecordIds)) {
-                    signal.deletedRecordIds.forEach(id => {
-                        const idStr = String(id);
-                        deletedRecordIds.add(idStr);
-                        const prev = tramitesData.length;
-                        tramitesData = tramitesData.filter(r => String(r.id) !== idStr);
-                        if (tramitesData.length !== prev) changed = true;
-                    });
-                }
-                if (signal.deltaRecord && signal.deltaRecord.id) {
-                    const rec = signal.deltaRecord;
-                    const idStr = String(rec.id);
-                    if (!deletedRecordIds.has(idStr)) {
-                        const idx = tramitesData.findIndex(r => String(r.id) === idStr);
-                        if (idx === -1) {
-                            tramitesData.unshift(rec);
-                            changed = true;
-                        } else if (Number(rec.updatedAt || 0) >= Number(tramitesData[idx].updatedAt || 0)) {
-                            tramitesData[idx] = rec;
-                            changed = true;
-                        }
-                        recentlyUpdatedRecordIds.add(idStr);
-                        setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
-                    }
-                }
-                if (changed) {
-                    if (Number(signal.revision || 0) > currentStateRevision) currentStateRevision = Number(signal.revision);
-                    if (Number(signal.updatedAt || 0) > lastAppliedUpdatedAt) lastAppliedUpdatedAt = Number(signal.updatedAt);
-                    refreshAllViews();
-                    updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${signal.reason || 'Movimiento remoto'}`);
-                    if (sessionUser && signal.reason) {
-                        showToast(`Actualización en vivo (${signal.updatedBy || 'Usuario'}): ${signal.reason}`, "info");
-                    }
-                }
-                return;
-            }
-
-            if (signal.snapshot) {
-                applyIncomingStateSnapshot(signal.snapshot, signal.reason || 'WebSocket Live', Boolean(sessionUser));
-            }
-        }
-
         function connectMqttWebSocketBus() {
             try {
                 if (mqttWebSocket && (mqttWebSocket.readyState === WebSocket.OPEN || mqttWebSocket.readyState === WebSocket.CONNECTING)) return;
@@ -1048,27 +1113,28 @@
                     }, 25000);
 
                     while (mqttOutboxQueue.length > 0) {
-                        const queued = mqttOutboxQueue.shift();
-                        publishMqttMessage(MQTT_LIVE_TOPIC, queued);
+                        publishMqttMessage(MQTT_LIVE_TOPIC, mqttOutboxQueue.shift());
                     }
                     updateChannelsStatusBadge();
                     sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
                 };
 
-                mqttWebSocket.onmessage = async (ev) => {
+                mqttWebSocket.onmessage = (ev) => {
                     try {
                         const buf = new Uint8Array(ev.data);
                         if (buf.length < 4 || (buf[0] & 0xf0) !== 0x30) return;
-                        let idx = 1, mult = 1, digit = 0;
+                        let idx = 1, mult = 1, remLen = 0, digit = 0;
                         do {
                             digit = buf[idx++];
+                            remLen += (digit & 127) * mult;
                             mult *= 128;
                         } while ((digit & 128) !== 0 && idx < buf.length);
+
                         const topicLen = (buf[idx] << 8) | buf[idx + 1];
                         idx += 2 + topicLen;
                         if ((buf[0] & 0x06) > 0) idx += 2;
                         const text = new TextDecoder().decode(buf.slice(idx));
-                        await processIncomingBusSignal(JSON.parse(text));
+                        processIncomingBusSignal(JSON.parse(text));
                     } catch (e) {}
                 };
 
@@ -1076,11 +1142,9 @@
                     updateChannelsStatusBadge();
                     mqttBrokerIndex = (mqttBrokerIndex + 1) % MQTT_BROKER_WSS_URLS.length;
                     if (mqttReconnectTimer) clearTimeout(mqttReconnectTimer);
-                    mqttReconnectTimer = setTimeout(connectMqttWebSocketBus, 1200);
+                    mqttReconnectTimer = setTimeout(connectMqttWebSocketBus, 1500);
                 };
-                mqttWebSocket.onerror = () => {
-                    try { mqttWebSocket.close(); } catch (e) {}
-                };
+                mqttWebSocket.onerror = () => { try { mqttWebSocket.close(); } catch (e) {} };
             } catch (e) {}
         }
 
@@ -1089,141 +1153,212 @@
                 if (fastWebSocket && (fastWebSocket.readyState === WebSocket.OPEN || fastWebSocket.readyState === WebSocket.CONNECTING)) return;
                 fastWebSocket = new WebSocket(`wss://ntfy.sh/${encodeURIComponent(PUBLIC_LIVE_BUS_TOPIC)}/ws?since=10m`);
                 fastWebSocket.onopen = () => updateChannelsStatusBadge();
-                fastWebSocket.onmessage = async (ev) => {
+                fastWebSocket.onmessage = (ev) => {
                     try {
                         const wrapper = JSON.parse(ev.data);
                         if (wrapper && wrapper.message) {
-                            await processIncomingBusSignal(JSON.parse(wrapper.message));
+                            processIncomingBusSignal(JSON.parse(wrapper.message));
                         }
                     } catch (e) {}
                 };
                 fastWebSocket.onclose = () => {
                     updateChannelsStatusBadge();
                     if (fastWsReconnectTimer) clearTimeout(fastWsReconnectTimer);
-                    fastWsReconnectTimer = setTimeout(connectPersistentWebSocketBus, 1500);
+                    fastWsReconnectTimer = setTimeout(connectPersistentWebSocketBus, 1800);
                 };
-                fastWebSocket.onerror = () => {
-                    try { fastWebSocket.close(); } catch (e) {}
-                };
+                fastWebSocket.onerror = () => { try { fastWebSocket.close(); } catch (e) {} };
             } catch (e) {}
         }
 
-        function setupFirestoreReactiveListeners() {
-            if (!isFirebaseReady || !db || !currentUserAuth) return;
-            try {
-                // 1. Listener en tiempo real para el estado global consolidado
-                const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
-                onSnapshot(liveStateDoc, (snap) => {
-                    if (snap.exists()) {
-                        isInitialCloudHydrated = true;
-                        applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud', Boolean(sessionUser));
+        function sendFastSignalOverAllChannels(payloadObj) {
+            const serialized = JSON.stringify(payloadObj);
+            wsPacketsSent += 1;
+            updateRealtimeMonitorUI();
+            if (broadcastChannel) {
+                try { broadcastChannel.postMessage({ type: 'BUS_SIGNAL', signal: payloadObj }); } catch (e) {}
+            }
+            if (mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN) {
+                try { publishMqttMessage(MQTT_LIVE_TOPIC, serialized); } catch (e) {}
+            } else {
+                mqttOutboxQueue.push(serialized);
+                if (mqttOutboxQueue.length > 25) mqttOutboxQueue.shift();
+                connectMqttWebSocketBus();
+            }
+            if (fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN) {
+                try { fastWebSocket.send(serialized); } catch (e) {}
+            } else {
+                connectPersistentWebSocketBus();
+            }
+            fetchWithTimeout(`https://ntfy.sh/${encodeURIComponent(PUBLIC_LIVE_BUS_TOPIC)}`, {
+                method: 'POST',
+                headers: { 'Title': 'ReincEquivLiveSync', 'Priority': 'urgent' },
+                body: serialized,
+                keepalive: true
+            }, 1500).catch(() => {});
+        }
+
+        function applyRemoteLiveDraft(draft) {
+            if (!draft || !draft.recordId || !draft.updatedAt || draft.updatedAt <= lastAppliedDraftTs) return;
+            lastAppliedDraftTs = draft.updatedAt;
+            const targetId = String(draft.recordId);
+            activeRemoteDrafts.set(targetId, draft);
+            setTimeout(() => {
+                const cur = activeRemoteDrafts.get(targetId);
+                if (cur && cur.updatedAt === draft.updatedAt) {
+                    activeRemoteDrafts.delete(targetId);
+                    renderTable();
+                }
+            }, 6000);
+            renderTable();
+        }
+
+        window.broadcastLiveFormDraft = function() {
+            const recordId = document.getElementById('record-id')?.value?.trim();
+            if (!recordId) return;
+            if (liveDraftTimer) clearTimeout(liveDraftTimer);
+            liveDraftTimer = setTimeout(() => {
+                sendFastSignalOverAllChannels({
+                    eventId: `${CLIENT_SESSION_ID}-draft-${Date.now()}`,
+                    sender: CLIENT_SESSION_ID,
+                    type: 'LIVE_FORM_DRAFT',
+                    draft: {
+                        recordId,
+                        by: sessionUser?.fullname || 'Usuario',
+                        updatedAt: Date.now()
                     }
-                }, (err) => {
-                    console.error("Error en listener global_live_state:", err);
                 });
+            }, 150);
+        };
 
-                // 2. Listener en tiempo real sobre la colección persistente de expedientes
-                const recordsCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes');
-                onSnapshot(recordsCol, (querySnap) => {
-                    isInitialCloudHydrated = true;
-                    let changed = false;
+        function processIncomingBusSignal(signal) {
+            if (!signal || typeof signal !== 'object') return;
+            wsPacketsReceived += 1;
+            updateRealtimeMonitorUI();
+            if (signal.eventId) {
+                if (processedEventIds.has(signal.eventId)) return;
+                processedEventIds.add(signal.eventId);
+                if (processedEventIds.size > 400) {
+                    processedEventIds.delete(processedEventIds.values().next().value);
+                }
+            }
+            if (signal.sender && signal.sender !== CLIENT_SESSION_ID) {
+                connectedPeersMap.set(signal.sender, Date.now());
+                updateChannelsStatusBadge();
+            }
+            if (signal.sender === CLIENT_SESSION_ID) return;
 
-                    querySnap.docChanges().forEach((change) => {
-                        const recData = { id: change.doc.id, ...change.doc.data() };
-                        const idStr = String(recData.id);
-                        if (change.type === 'removed' || deletedRecordIds.has(idStr)) {
-                            const prev = tramitesData.length;
-                            tramitesData = tramitesData.filter(r => String(r.id) !== idStr);
-                            if (tramitesData.length !== prev) changed = true;
-                        } else {
-                            const idx = tramitesData.findIndex(r => String(r.id) === idStr);
-                            if (idx === -1) {
-                                tramitesData.unshift(recData);
-                                recentlyUpdatedRecordIds.add(idStr);
-                                setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
-                                changed = true;
-                            } else if (Number(recData.updatedAt || 0) >= Number(tramitesData[idx].updatedAt || 0)) {
-                                if (JSON.stringify(tramitesData[idx]) !== JSON.stringify(recData)) {
-                                    tramitesData[idx] = recData;
-                                    recentlyUpdatedRecordIds.add(idStr);
-                                    setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
-                                    changed = true;
-                                }
-                            }
-                        }
-                    });
-
-                    // Ordenar por fecha de actualización descendente en memoria (sin orderBy en query)
-                    tramitesData.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
-
-                    if (changed || querySnap.size === 0) {
-                        refreshAllViews();
-                        updateLiveStatusBadge(true, `Firestore Cloud • ${tramitesData.length} expediente(s) guardados`);
-                    }
-                }, (err) => {
-                    console.error("Error en listener reinc_equiv_expedientes:", err);
+            if (signal.sentAt) {
+                lastSyncLatencyMs = Math.max(1, Date.now() - Number(signal.sentAt));
+            }
+            if (signal.type === 'PEER_HEARTBEAT') return;
+            if (signal.type === 'LIVE_FORM_DRAFT' && signal.draft) {
+                applyRemoteLiveDraft(signal.draft);
+                return;
+            }
+            if (signal.type === 'REQUEST_FULL_STATE_SYNC') {
+                sendFastSignalOverAllChannels({
+                    eventId: `${CLIENT_SESSION_ID}-resp-${Date.now()}`,
+                    sender: CLIENT_SESSION_ID,
+                    sentAt: Date.now(),
+                    type: 'FULL_STATE_SYNC',
+                    snapshot: buildCurrentStateSnapshot('Sincronización entre nodos')
                 });
-
-                // 3. Listener en tiempo real sobre la colección persistente de usuarios autorizados
-                const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios');
-                onSnapshot(usersCol, (querySnap) => {
-                    let changed = false;
-                    querySnap.docChanges().forEach((change) => {
-                        const uData = { id: change.doc.id, ...change.doc.data() };
-                        const idStr = String(uData.id);
-                        if (change.type === 'removed' || deletedUserIds.has(idStr)) {
-                            const prev = systemUsersData.length;
-                            systemUsersData = systemUsersData.filter(u => String(u.id) !== idStr);
-                            if (systemUsersData.length !== prev) changed = true;
-                        } else {
-                            const idx = systemUsersData.findIndex(u => String(u.id) === idStr);
-                            if (idx === -1) {
-                                systemUsersData.push(uData);
-                                changed = true;
-                            } else if (JSON.stringify(systemUsersData[idx]) !== JSON.stringify(uData)) {
-                                systemUsersData[idx] = uData;
-                                changed = true;
-                            }
-                        }
-                    });
-                    if (changed) {
-                        renderUsersTable();
-                        updateLiveStatusBadge(true, `Firestore Cloud • ${tramitesData.length} expediente(s) guardados`);
-                    }
-                }, (err) => {
-                    console.error("Error en listener reinc_equiv_usuarios:", err);
-                });
-
-                // 4. Listener en tiempo real sobre el catálogo de licenciaturas
-                const careersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas');
-                onSnapshot(careersCol, (querySnap) => {
-                    let changed = false;
-                    querySnap.docChanges().forEach((change) => {
-                        const cData = change.doc.data();
-                        const name = String(cData?.name || '').trim();
-                        if (!name) return;
-                        if (change.type === 'removed' || deletedCareerNames.has(name.toLowerCase())) {
-                            const prev = systemCareersData.length;
-                            systemCareersData = systemCareersData.filter(c => c.toLowerCase() !== name.toLowerCase());
-                            if (systemCareersData.length !== prev) changed = true;
-                        } else if (!systemCareersData.some(c => c.toLowerCase() === name.toLowerCase())) {
-                            systemCareersData.push(name);
-                            changed = true;
-                        }
-                    });
-                    if (changed) {
-                        refreshAllViews();
-                        renderCareersTable();
-                    }
-                }, (err) => {
-                    console.error("Error en listener reinc_equiv_licenciaturas:", err);
-                });
-            } catch (e) {
-                console.error("Error configurando listeners de Firestore:", e);
+                return;
+            }
+            if (signal.deltaRecord && signal.deltaRecord.id) {
+                const rec = signal.deltaRecord;
+                const idStr = String(rec.id);
+                if (!deletedRecordIds.has(idStr)) {
+                    const idx = tramitesData.findIndex(r => String(r.id) === idStr);
+                    if (idx === -1) tramitesData.unshift(rec);
+                    else if (Number(rec.updatedAt || 0) >= Number(tramitesData[idx].updatedAt || 0)) tramitesData[idx] = rec;
+                    recentlyUpdatedRecordIds.add(idStr);
+                    setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
+                    refreshAllViews();
+                }
+            }
+            if (signal.snapshot) {
+                applyIncomingStateSnapshot(signal.snapshot, 'WebSocket Live', Boolean(sessionUser));
             }
         }
 
+        function applyIncomingStateSnapshot(snap, sourceLabel = "Servidor en vivo", notifyUser = false) {
+            if (!snap || typeof snap !== 'object') return false;
+            if (snap.ghConfig && snap.ghConfig.owner && snap.ghConfig.repo) {
+                const prevToken = githubConfig?.token || '';
+                githubConfig = {
+                    ...githubConfig,
+                    ...snap.ghConfig,
+                    token: snap.ghConfig.token || prevToken
+                };
+                syncUrlHashWithGithubConfig();
+                updateGithubConfigUI();
+            }
+            const incomingRev = Number(snap.revision || 0);
+            const incomingUpdatedAt = Number(snap.updatedAt || 0);
+            const incomingMutationId = String(snap.mutationId || '');
+
+            if (incomingMutationId && incomingMutationId === lastAppliedMutationId) return false;
+            if (currentStateRevision > 0 && incomingRev > 0 && incomingRev < currentStateRevision) return false;
+            if (lastAppliedUpdatedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt < lastAppliedUpdatedAt) return false;
+
+            if (Array.isArray(snap.deletedRecordIds)) snap.deletedRecordIds.forEach(id => deletedRecordIds.add(String(id)));
+            if (Array.isArray(snap.deletedUserIds)) snap.deletedUserIds.forEach(id => deletedUserIds.add(String(id)));
+            if (Array.isArray(snap.deletedCareerNames)) snap.deletedCareerNames.forEach(c => deletedCareerNames.add(String(c).toLowerCase()));
+
+            if (Array.isArray(snap.tramites)) {
+                const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
+                const merged = new Map();
+                snap.tramites.forEach(remote => {
+                    const idStr = String(remote.id);
+                    if (deletedRecordIds.has(idStr)) return;
+                    const local = localMap.get(idStr);
+                    if (!local || Number(remote.updatedAt || 0) >= Number(local.updatedAt || 0)) {
+                        merged.set(idStr, remote);
+                        recentlyUpdatedRecordIds.add(idStr);
+                        setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2200);
+                    } else {
+                        merged.set(idStr, local);
+                    }
+                });
+                localMap.forEach((local, idStr) => {
+                    if (!deletedRecordIds.has(idStr) && !merged.has(idStr) && Number(local.updatedAt || 0) > incomingUpdatedAt) {
+                        merged.set(idStr, local);
+                    }
+                });
+                tramitesData = Array.from(merged.values());
+            }
+
+            if (Array.isArray(snap.users)) {
+                systemUsersData = snap.users.filter(u => !deletedUserIds.has(String(u.id)));
+                ensureSharedGithubCredentials();
+            }
+            if (Array.isArray(snap.careers)) {
+                systemCareersData = snap.careers.filter(c => !deletedCareerNames.has(String(c).toLowerCase()));
+            }
+
+            if (incomingRev > currentStateRevision) currentStateRevision = incomingRev;
+            if (incomingUpdatedAt > lastAppliedUpdatedAt) lastAppliedUpdatedAt = incomingUpdatedAt;
+            if (incomingMutationId) lastAppliedMutationId = incomingMutationId;
+
+            refreshAllViews();
+            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${snap.reason || sourceLabel}`);
+            recordGithubAuditEntry(currentStateRevision, snap.reason || sourceLabel, snap.updatedBy || 'Remoto', sourceLabel);
+            if (notifyUser && snap.reason) {
+                const by = snap.updatedBy ? ` por ${snap.updatedBy}` : '';
+                showToast(`Sincronizado en vivo${by}: ${snap.reason}`, "info");
+            }
+            return true;
+        }
+
         function buildCurrentStateSnapshot(reason = 'Actualización') {
+            ensureSharedGithubCredentials();
+            if (githubConfig && githubConfig.token) {
+                systemUsersData = systemUsersData.map(u => ({
+                    ...u,
+                    ghToken: u.ghToken || githubConfig.token
+                }));
+            }
             return {
                 mutationId: lastAppliedMutationId,
                 revision: currentStateRevision,
@@ -1235,22 +1370,15 @@
                 careers: systemCareersData,
                 deletedRecordIds: Array.from(deletedRecordIds),
                 deletedUserIds: Array.from(deletedUserIds),
-                deletedCareerNames: Array.from(deletedCareerNames)
+                deletedCareerNames: Array.from(deletedCareerNames),
+                ghConfig: (githubConfig && githubConfig.owner && githubConfig.repo)
+                    ? { owner: githubConfig.owner, repo: githubConfig.repo, path: githubConfig.path || 'data/reincorporacion_equivalencia.json', token: githubConfig.token || '' }
+                    : null
             };
         }
 
-        async function persistRecordToCloud(recordObj) {
-            if (!isFirebaseReady || !db || !currentUserAuth || !recordObj || !recordObj.id) return;
-            try {
-                const recRef = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordObj.id));
-                await setDoc(recRef, recordObj, { merge: true });
-            } catch (err) {
-                console.error("Error guardando expediente en Firestore:", err);
-                showToast("Error al guardar en la nube. Reintentando...", "error");
-            }
-        }
-
         async function saveStateToMemory(broadcast = true, reason = 'Actualización en vivo', deltaRecord = null) {
+            ensureSharedGithubCredentials();
             currentStateRevision += 1;
             const nowTs = Math.max(Date.now(), lastAppliedUpdatedAt + 1);
             lastLocalMutationAt = nowTs;
@@ -1259,130 +1387,439 @@
             lastAppliedMutationId = mutationId;
 
             const snapshot = buildCurrentStateSnapshot(reason);
-            updateLiveStatusBadge(true, `Guardado en Nube v${currentStateRevision} • ${reason}`);
+            updateLiveStatusBadge(true, `Guardado en Nube + GitHub v${currentStateRevision} • ${reason}`);
+            recordGithubAuditEntry(currentStateRevision, reason, sessionUser?.fullname || 'Operador', 'Live Mesh', 0);
 
             if (broadcast) {
-                if (deltaRecord) {
-                    sendFastSignalOverAllChannels({
-                        eventId: `${CLIENT_SESSION_ID}-${nowTs}-delta`,
-                        sender: CLIENT_SESSION_ID,
-                        sentAt: nowTs,
-                        type: 'INSTANT_DELTA_SYNC',
-                        revision: currentStateRevision,
-                        updatedAt: nowTs,
-                        reason,
-                        updatedBy: sessionUser?.fullname || 'Operador',
-                        deltaRecord,
-                        deletedRecordIds: Array.from(deletedRecordIds).slice(-25)
-                    });
-                }
                 sendFastSignalOverAllChannels({
-                    eventId: `${CLIENT_SESSION_ID}-${nowTs}-full`,
+                    eventId: `${CLIENT_SESSION_ID}-${nowTs}`,
                     sender: CLIENT_SESSION_ID,
                     sentAt: nowTs,
+                    type: 'FULL_STATE_SYNC',
+                    deltaRecord,
                     snapshot
                 });
             }
 
             if (isFirebaseReady && db && currentUserAuth) {
-                const writes = [];
-                const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
-                writes.push(setDoc(liveStateDoc, snapshot, { merge: true }));
-
-                if (deltaRecord && deltaRecord.id) {
-                    const recRef = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(deltaRecord.id));
-                    writes.push(setDoc(recRef, deltaRecord, { merge: true }));
+                try {
+                    const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
+                    const ghSyncDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'github_sync');
+                    await Promise.allSettled([
+                        setDoc(liveStateDoc, snapshot),
+                        snapshot.ghConfig && snapshot.ghConfig.token
+                            ? setDoc(ghSyncDoc, { ...snapshot.ghConfig, updatedAt: nowTs }, { merge: true })
+                            : Promise.resolve()
+                    ]);
+                } catch (e) {
+                    console.error("Error guardando estado global en Firestore:", e);
                 }
-                Promise.allSettled(writes).catch(() => {});
+            }
+
+            if (broadcast) {
+                void pushSnapshotToGithub(reason);
+            }
+        }
+
+        // ==================== GITHUB MULTI-USUARIO ====================
+        async function fetchLatestFromGithubQuietly() {
+            if (!githubConfig || !githubConfig.owner || !githubConfig.repo) return false;
+            const { owner, repo, path = 'data/reincorporacion_equivalencia.json', token } = githubConfig;
+            const cleanPath = path.replace(/^\/+/, '');
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}`;
+
+            try {
+                const headers = {
+                    'Accept': 'application/vnd.github.raw+json',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate'
+                };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+                else if (lastGithubApiEtag) headers['If-None-Match'] = lastGithubApiEtag;
+
+                const resp = await fetchWithTimeout(apiUrl + (token ? `?_t=${Date.now()}` : ''), { cache: 'no-store', headers }, 2000);
+                if (resp.status === 304) return false;
+                if (resp.ok) {
+                    const etag = resp.headers.get('ETag');
+                    if (etag) lastGithubApiEtag = etag;
+                    const parsed = await resp.json();
+                    return applyIncomingStateSnapshot(parsed, 'GitHub Repo', Boolean(sessionUser));
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function pushSnapshotToGithub(reason = "Actualización automática") {
+            ensureSharedGithubCredentials();
+            if (!githubConfig || !githubConfig.owner || !githubConfig.repo || !githubConfig.token) return Promise.resolve(false);
+            pendingPushReason = reason;
+            if (isPushingGithub) return githubPushQueue;
+
+            githubPushQueue = githubPushQueue.then(async () => {
+                isPushingGithub = true;
+                const authorLabel = sessionUser?.fullname ? ` por ${sessionUser.fullname}` : '';
+                try {
+                    while (pendingPushReason) {
+                        const activeReason = pendingPushReason;
+                        pendingPushReason = null;
+                        const pushStartMs = performance.now();
+                        const { owner, repo, path = 'data/reincorporacion_equivalencia.json', token } = githubConfig;
+                        const cleanPath = path.replace(/^\/+/, '');
+
+                        const payloadObject = {
+                            ...buildCurrentStateSnapshot(activeReason),
+                            ultimaActualizacion: new Date().toISOString(),
+                            actualizadoPor: sessionUser?.fullname || 'Sistema Control Escolar',
+                            totalExpedientes: tramitesData.length,
+                            ghConfig: { owner, repo, path: cleanPath, token }
+                        };
+
+                        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath}`;
+                        let ok = false;
+                        for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+                            let currentSha = attempt === 0 ? lastGithubSha : null;
+                            if (!currentSha) {
+                                const checkResp = await fetchWithTimeout(apiUrl + '?_t=' + Date.now(), {
+                                    cache: 'no-store',
+                                    headers: {
+                                        'Authorization': 'Bearer ' + token,
+                                        'Accept': 'application/vnd.github+json'
+                                    }
+                                }, 2000);
+                                if (checkResp.ok) {
+                                    const checkData = await checkResp.json();
+                                    currentSha = checkData.sha || null;
+                                }
+                            }
+                            const encodedJson = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObject, null, 2))));
+                            const putBody = {
+                                message: `[v${currentStateRevision}] ${activeReason}${authorLabel}`,
+                                content: encodedJson
+                            };
+                            if (currentSha) putBody.sha = currentSha;
+
+                            const putResp = await fetchWithTimeout(apiUrl, {
+                                method: 'PUT',
+                                headers: {
+                                    'Authorization': 'Bearer ' + token,
+                                    'Accept': 'application/vnd.github+json',
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify(putBody)
+                            }, 2800);
+                            if (putResp.ok) {
+                                const putData = await putResp.json();
+                                lastGithubSha = putData?.content?.sha || currentSha;
+                                ok = true;
+                            } else {
+                                lastGithubSha = null;
+                            }
+                        }
+
+                        if (ok) {
+                            const elapsedMs = Math.round(performance.now() - pushStartMs);
+                            githubConfig.lastSyncAt = Date.now();
+                            githubConfig.lastCommitMsg = `v${currentStateRevision} - ${activeReason}${authorLabel} (${elapsedMs}ms)`;
+                            updateGithubConfigUI();
+                            recordGithubAuditEntry(currentStateRevision, activeReason, sessionUser?.fullname || 'Usuario', 'GitHub Sync', elapsedMs);
+                        }
+                    }
+                    return true;
+                } finally {
+                    isPushingGithub = false;
+                }
+            });
+            return githubPushQueue;
+        }
+
+        function updateGithubConfigUI() {
+            const badge = document.getElementById('github-sync-badge');
+            const info = document.getElementById('github-last-sync-info');
+            if (!badge || !info) return;
+
+            const activeOwner = (githubConfig && githubConfig.owner) || "meamosoyhermoso20-lang";
+            const activeRepo = (githubConfig && githubConfig.repo) || "casos-atipicos";
+            const activePath = (githubConfig && githubConfig.path) || "data/reincorporacion_equivalencia.json";
+
+            const ownerInput = document.getElementById('gh-owner');
+            const repoInput = document.getElementById('gh-repo');
+            const pathInput = document.getElementById('gh-path');
+            const tokenInput = document.getElementById('gh-token');
+            if (ownerInput && !ownerInput.value) ownerInput.value = activeOwner;
+            if (repoInput && !repoInput.value) repoInput.value = activeRepo;
+            if (pathInput && !pathInput.value) pathInput.value = activePath;
+            if (tokenInput && !tokenInput.value && githubConfig && githubConfig.token) tokenInput.value = githubConfig.token;
+
+            badge.textContent = `${activeOwner}/${activeRepo}`;
+            badge.className = (githubConfig && githubConfig.token)
+                ? "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"
+                : "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800";
+
+            if (githubConfig && githubConfig.lastSyncAt) {
+                const dateStr = new Date(githubConfig.lastSyncAt).toLocaleString('es-MX');
+                info.textContent = `${dateStr} • ${githubConfig.lastCommitMsg || 'Sincronizado'}`;
+            } else {
+                info.textContent = `Conectado a ${activeOwner}/${activeRepo}`;
+            }
+        }
+
+        window.autoExtractFromGithubUrl = function(rawUrl) {
+            if (!rawUrl) return;
+            const ghMatch = rawUrl.trim().match(/github\.com\/([^\/\s]+)\/([^\/\s#?]+)(?:\/(?:blob|raw)\/[^\/\s]+\/([^\s#?]+))?/i);
+            if (ghMatch) {
+                document.getElementById('gh-owner').value = ghMatch[1];
+                document.getElementById('gh-repo').value = ghMatch[2].replace(/\.git$/i, '');
+                if (ghMatch[3] && ghMatch[3].endsWith('.json')) {
+                    document.getElementById('gh-path').value = ghMatch[3];
+                }
+                showToast(`Repositorio detectado: ${ghMatch[1]}/${ghMatch[2]}`, "success");
+            }
+        };
+
+        window.autoDetectGithubFromToken = async function() {
+            const token = document.getElementById('gh-token').value.trim();
+            if (!token) {
+                showToast("Ingresa primero tu Personal Access Token.", "error");
+                return;
+            }
+            try {
+                const resp = await fetch('https://api.github.com/user/repos?sort=updated&per_page=30', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                if (!resp.ok) throw new Error("Token inválido o sin permisos");
+                const repos = await resp.json();
+                const wrapper = document.getElementById('gh-detected-repos-wrapper');
+                const select = document.getElementById('gh-detected-repos');
+                select.innerHTML = `<option value="">Selecciona un repositorio detectado (${repos.length})...</option>`;
+                repos.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.full_name;
+                    opt.textContent = r.full_name;
+                    select.appendChild(opt);
+                });
+                wrapper.classList.remove('hidden');
+            } catch (e) {
+                showToast("No se pudieron listar repositorios: " + e.message, "error");
+            }
+        };
+
+        window.selectDetectedRepo = function(fullName) {
+            if (!fullName || !fullName.includes('/')) return;
+            const [owner, repo] = fullName.split('/');
+            document.getElementById('gh-owner').value = owner;
+            document.getElementById('gh-repo').value = repo;
+        };
+
+        window.saveGithubConfig = async function(e) {
+            e.preventDefault();
+            const owner = document.getElementById('gh-owner').value.trim();
+            const repo = document.getElementById('gh-repo').value.trim();
+            const path = document.getElementById('gh-path').value.trim() || 'data/reincorporacion_equivalencia.json';
+            const token = document.getElementById('gh-token').value.trim();
+
+            githubConfig = { owner, repo, path, token, updatedAt: Date.now() };
+            updateGithubConfigUI();
+            syncUrlHashWithGithubConfig();
+            await saveStateToMemory(true, "Configuración de GitHub vinculada");
+            const ok = await pushSnapshotToGithub("Sincronización inicial en GitHub");
+            showToast(ok ? "GitHub conectado y sincronizado para todos los usuarios." : "Configuración guardada.", ok ? "success" : "info");
+        };
+
+        window.pullFromGithubNow = async function() {
+            const ok = await fetchLatestFromGithubQuietly();
+            showToast(ok ? "Datos extraídos desde GitHub." : "Ya tienes la versión más reciente.", ok ? "success" : "info");
+        };
+
+        window.copyGlobalShareLink = function() {
+            try {
+                const url = new URL(window.location.href.split('?')[0].split('#')[0]);
+                if (githubConfig && githubConfig.owner && githubConfig.repo) {
+                    const payload = btoa(JSON.stringify({
+                        owner: githubConfig.owner,
+                        repo: githubConfig.repo,
+                        path: githubConfig.path || 'data/reincorporacion_equivalencia.json',
+                        token: githubConfig.token || ''
+                    }));
+                    url.searchParams.set('gh', payload);
+                    url.hash = 'gh=' + encodeURIComponent(payload);
+                }
+                const tempInput = document.createElement('input');
+                tempInput.value = url.toString();
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast("URL Global Vinculada copiada al portapapeles.", "success");
+            } catch (e) {
+                showToast("No se pudo copiar el enlace.", "error");
+            }
+        };
+
+        window.downloadFullBackupJSON = function() {
+            const backup = {
+                ...buildCurrentStateSnapshot('Respaldo JSON manual'),
+                exportadoEl: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `respaldo_reincorporacion_equivalencia_v${currentStateRevision}.json`;
+            link.click();
+            showToast("Respaldo JSON descargado.", "success");
+        };
+
+        // ==================== FIRESTORE PERSISTENTE EN TIEMPO REAL ====================
+        function setupRealtimeFirestoreListeners() {
+            if (!isFirebaseReady || !db || !currentUserAuth) return;
+            try {
+                const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
+                onSnapshot(liveStateDoc, (snap) => {
+                    if (snap.exists()) {
+                        isInitialCloudHydrated = true;
+                        applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud', Boolean(sessionUser));
+                    }
+                }, () => {});
+
+                const ghSyncDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'github_sync');
+                onSnapshot(ghSyncDoc, (snap) => {
+                    if (snap.exists() && snap.data()?.owner && snap.data()?.repo) {
+                        githubConfig = {
+                            ...githubConfig,
+                            ...snap.data(),
+                            token: snap.data().token || githubConfig?.token || ''
+                        };
+                        syncUrlHashWithGithubConfig();
+                        updateGithubConfigUI();
+                    }
+                }, () => {});
+
+                const expedientesCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes');
+                onSnapshot(expedientesCol, (querySnap) => {
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const item = { id: change.doc.id, ...change.doc.data() };
+                        if (change.type === 'removed' || deletedRecordIds.has(String(item.id))) {
+                            const prevLen = tramitesData.length;
+                            tramitesData = tramitesData.filter(r => String(r.id) !== String(item.id));
+                            if (tramitesData.length !== prevLen) changed = true;
+                        } else {
+                            const idx = tramitesData.findIndex(r => String(r.id) === String(item.id));
+                            if (idx === -1) {
+                                tramitesData.unshift(item);
+                                recentlyUpdatedRecordIds.add(String(item.id));
+                                setTimeout(() => recentlyUpdatedRecordIds.delete(String(item.id)), 2200);
+                                changed = true;
+                            } else if (Number(item.updatedAt || 0) > Number(tramitesData[idx].updatedAt || 0)) {
+                                tramitesData[idx] = item;
+                                recentlyUpdatedRecordIds.add(String(item.id));
+                                setTimeout(() => recentlyUpdatedRecordIds.delete(String(item.id)), 2200);
+                                changed = true;
+                            }
+                        }
+                    });
+                    if (changed) refreshAllViews();
+                }, () => {});
+
+                const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios');
+                onSnapshot(usersCol, (querySnap) => {
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const u = { id: change.doc.id, ...change.doc.data() };
+                        if (change.type === 'removed' || deletedUserIds.has(String(u.id))) {
+                            const prevLen = systemUsersData.length;
+                            systemUsersData = systemUsersData.filter(x => String(x.id) !== String(u.id));
+                            if (systemUsersData.length !== prevLen) changed = true;
+                        } else {
+                            const idx = systemUsersData.findIndex(x => String(x.id) === String(u.id));
+                            if (idx === -1) {
+                                systemUsersData.push(u);
+                                changed = true;
+                            } else if (Number(u.updatedAt || 0) > Number(systemUsersData[idx].updatedAt || 0)) {
+                                systemUsersData[idx] = u;
+                                changed = true;
+                            }
+                        }
+                    });
+                    if (changed) {
+                        ensureSharedGithubCredentials();
+                        renderUsersTable();
+                    }
+                }, () => {});
+
+                const careersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas');
+                onSnapshot(careersCol, (querySnap) => {
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const cName = String(change.doc.data()?.name || change.doc.id || '').trim();
+                        if (!cName) return;
+                        if (change.type === 'removed' || deletedCareerNames.has(cName.toLowerCase())) {
+                            const prevLen = systemCareersData.length;
+                            systemCareersData = systemCareersData.filter(c => String(c).toLowerCase() !== cName.toLowerCase());
+                            if (systemCareersData.length !== prevLen) changed = true;
+                        } else if (!systemCareersData.some(c => String(c).toLowerCase() === cName.toLowerCase())) {
+                            systemCareersData.push(cName);
+                            changed = true;
+                        }
+                    });
+                    if (changed) refreshAllViews();
+                }, () => {});
+            } catch (e) {
+                console.error("Error configurando listeners de Firestore:", e);
             }
         }
 
         window.forceGlobalServerSync = async function(silent = false) {
+            if (!silent) updateLiveStatusBadge(true, "Sincronizando con nube y GitHub...");
             connectMqttWebSocketBus();
             connectPersistentWebSocketBus();
             updateChannelsStatusBadge();
-            sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
 
             let updated = false;
-            if (isFirebaseReady && db && currentUserAuth) {
-                try {
-                    const [configSnap, recordsSnap, usersSnap, careersSnap] = await Promise.all([
-                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config')),
-                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes')),
-                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios')),
-                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas'))
-                    ]);
+            try {
+                lastGithubApiEtag = null;
+                sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
+                if (await fetchLatestFromGithubQuietly()) updated = true;
 
+                if (isFirebaseReady && db && currentUserAuth) {
+                    const configSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config'));
+                    const ghDoc = configSnap.docs.find(d => d.id === 'github_sync');
+                    if (ghDoc && ghDoc.data()?.owner && ghDoc.data()?.repo) {
+                        githubConfig = { ...githubConfig, ...ghDoc.data() };
+                        syncUrlHashWithGithubConfig();
+                        updateGithubConfigUI();
+                    }
                     const stateDoc = configSnap.docs.find(d => d.id === 'global_live_state');
-                    if (stateDoc && applyIncomingStateSnapshot(stateDoc.data(), 'Firestore Cloud', !silent)) {
-                        updated = true;
+                    if (stateDoc) {
+                        const stateData = stateDoc.data();
+                        if (applyIncomingStateSnapshot(stateData, 'Firestore Cloud', !silent)) updated = true;
                     }
-
-                    // Si la colección individual de expedientes tiene documentos persistidos, asegurar que todos estén cargados
-                    if (!recordsSnap.empty) {
-                        const cloudRecords = [];
-                        recordsSnap.forEach(d => {
-                            if (!deletedRecordIds.has(String(d.id))) {
-                                cloudRecords.push({ id: d.id, ...d.data() });
-                            }
-                        });
-                        cloudRecords.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
-                        if (cloudRecords.length > 0) {
-                            tramitesData = cloudRecords;
-                            isInitialCloudHydrated = true;
-                            updated = true;
-                        }
-                    } else if (!isInitialCloudHydrated && tramitesData.length === 0) {
-                        // Inicializar con los 2 registros de ejemplo la primera vez que se abre la nube vacía
-                        tramitesData = [...SAMPLE_RECORDS];
-                        for (const sample of SAMPLE_RECORDS) {
-                            await persistRecordToCloud(sample);
-                        }
-                        await saveStateToMemory(false, 'Inicialización de padrón');
-                        isInitialCloudHydrated = true;
-                    }
-
-                    if (!usersSnap.empty) {
-                        const cloudUsers = [];
-                        usersSnap.forEach(d => {
-                            if (!deletedUserIds.has(String(d.id))) {
-                                cloudUsers.push({ id: d.id, ...d.data() });
-                            }
-                        });
-                        systemUsersData = cloudUsers;
-                    }
-
-                    if (!careersSnap.empty) {
-                        careersSnap.forEach(d => {
-                            const cName = String(d.data()?.name || '').trim();
-                            if (cName && !deletedCareerNames.has(cName.toLowerCase()) && !systemCareersData.some(c => c.toLowerCase() === cName.toLowerCase())) {
-                                systemCareersData.push(cName);
-                            }
-                        });
-                    }
-
-                    refreshAllViews();
-                    renderUsersTable();
-                    renderCareersTable();
-                } catch (e) {
-                    console.error("Error sincronizando desde Firestore:", e);
                 }
-            }
+            } catch (e) {}
+
+            updateLiveStatusBadge(true, `Firestore Cloud + GitHub • v${currentStateRevision}`);
             if (!silent) {
-                showToast(updated ? "Datos sincronizados desde la base de datos en la nube." : "Base de datos en la nube conectada y al día.", updated ? "success" : "info");
+                showToast(updated ? "Datos sincronizados en tiempo real." : "Ya tienes la versión más reciente.", updated ? "success" : "info");
             }
             return updated;
         };
 
-        async function initRealtimeEngine() {
-            if ('BroadcastChannel' in window) {
-                broadcastChannel = new BroadcastChannel('ce_reinc_equiv_sync_v2');
-                broadcastChannel.onmessage = (ev) => {
-                    if (ev.data?.type === 'BUS_SIGNAL' && ev.data.signal) {
-                        processIncomingBusSignal(ev.data.signal);
-                    }
-                };
-            }
+        async function initAppStorage() {
+            loadSavedGithubConfigLocal();
+            updateGithubConfigUI();
+            updateLiveStatusBadge(true, "Conectando con Firestore Cloud + GitHub...");
+
+            try {
+                if ('BroadcastChannel' in window) {
+                    broadcastChannel = new BroadcastChannel('ce_reinc_equiv_sync_v6');
+                    broadcastChannel.onmessage = (ev) => {
+                        if (ev.data?.type === 'BUS_SIGNAL' && ev.data.signal) {
+                            processIncomingBusSignal(ev.data.signal);
+                        }
+                    };
+                }
+            } catch (e) {}
 
             connectMqttWebSocketBus();
             connectPersistentWebSocketBus();
@@ -1403,6 +1840,15 @@
                 }
             }, 10000);
 
+            if (githubRealtimePollTimer) clearInterval(githubRealtimePollTimer);
+            githubRealtimePollTimer = setInterval(() => {
+                if (!document.hidden && Date.now() - lastLocalMutationAt > 800) {
+                    void fetchLatestFromGithubQuietly();
+                }
+            }, 3000);
+
+            await fetchLatestFromGithubQuietly();
+
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                     const firebaseConfig = JSON.parse(__firebase_config);
@@ -1410,133 +1856,43 @@
                     auth = getAuth(app);
                     db = getFirestore(app);
 
-                    // Autenticación obligatoria antes de consultar Firestore
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
                     } else {
                         await signInAnonymously(auth);
                     }
 
-                    onAuthStateChanged(auth, async (user) => {
-                        currentUserAuth = user;
-                        if (user) {
-                            isFirebaseReady = true;
-                            updateChannelsStatusBadge();
-                            setupFirestoreReactiveListeners();
-                            await window.forceGlobalServerSync(true);
-                        }
+                    await new Promise((resolve) => {
+                        onAuthStateChanged(auth, async (user) => {
+                            currentUserAuth = user;
+                            if (user) {
+                                isFirebaseReady = true;
+                                updateChannelsStatusBadge();
+                                setupRealtimeFirestoreListeners();
+                                await window.forceGlobalServerSync(true);
+                                if (tramitesData.length === 0 && !isInitialCloudHydrated) {
+                                    tramitesData = [...SAMPLE_RECORDS];
+                                    for (const sample of SAMPLE_RECORDS) {
+                                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', sample.id), sample).catch(() => {});
+                                    }
+                                    await saveStateToMemory(false, 'Base inicial creada');
+                                }
+                            }
+                            resolve();
+                        });
                     });
                 } else {
-                    // Respaldo en memoria si no existe configuración de entorno
-                    tramitesData = [...SAMPLE_RECORDS];
-                    refreshAllViews();
+                    if (tramitesData.length === 0) tramitesData = [...SAMPLE_RECORDS];
                 }
             } catch (e) {
-                console.error("Error inicializando Firebase:", e);
-                tramitesData = [...SAMPLE_RECORDS];
-                refreshAllViews();
-            }
-        }
-
-        function getAllCareerNames() {
-            const set = new Set([...systemCareersData.filter(c => !deletedCareerNames.has(String(c).toLowerCase()))]);
-            tramitesData.forEach(r => {
-                if (r.licenciatura) set.add(r.licenciatura);
-            });
-            return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
-        }
-
-        function updateFiltersDropdowns() {
-            const licSelect = document.getElementById('filter-licenciatura');
-            if (!licSelect) return;
-            const current = licSelect.value;
-            const tipoFilter = document.getElementById('filter-tipo')?.value || '';
-            const scope = tipoFilter
-                ? tramitesData.filter(r => normalizeTipoTramite(r.tipo) === normalizeTipoTramite(tipoFilter))
-                : tramitesData;
-            const careers = getAllCareerNames();
-            licSelect.innerHTML = `<option value="">Todas las Licenciaturas (${scope.length})</option>`;
-            careers.forEach(c => {
-                const count = scope.filter(r => normalizeSearchText(r.licenciatura) === normalizeSearchText(c)).length;
-                const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = `${c} (${count})`;
-                licSelect.appendChild(opt);
-            });
-            if (current && careers.includes(current)) licSelect.value = current;
-        }
-
-        function updateDashboardStats() {
-            const totalCount = tramitesData.length;
-            const reincCount = tramitesData.filter(r => normalizeTipoTramite(r.tipo) === 'Reincorporación').length;
-            const equivCount = tramitesData.filter(r => normalizeTipoTramite(r.tipo) === 'Equivalencia').length;
-
-            const elAll = document.getElementById('stat-type-all');
-            const elReinc = document.getElementById('stat-type-reincorporacion');
-            const elEquiv = document.getElementById('stat-type-equivalencia');
-            if (elAll) elAll.textContent = totalCount;
-            if (elReinc) elReinc.textContent = reincCount;
-            if (elEquiv) elEquiv.textContent = equivCount;
-        }
-
-        window.setTipoTabFilter = function(tipoVal) {
-            const selectTipo = document.getElementById('filter-tipo');
-            if (selectTipo) selectTipo.value = tipoVal || '';
-
-            const cardAll = document.getElementById('type-card-all');
-            const cardReinc = document.getElementById('type-card-reincorporacion');
-            const cardEquiv = document.getElementById('type-card-equivalencia');
-            const banner = document.getElementById('table-title-banner');
-
-            const baseCard = "bg-white p-4 rounded-2xl border-2 border-slate-200/80 shadow-sm flex items-center justify-between cursor-pointer transition-all select-none";
-            if (cardAll) cardAll.className = baseCard + " hover:border-teal-400";
-            if (cardReinc) cardReinc.className = baseCard + " hover:border-sky-400";
-            if (cardEquiv) cardEquiv.className = baseCard + " hover:border-indigo-400";
-
-            if (tipoVal === 'Reincorporación') {
-                if (cardReinc) cardReinc.className = "bg-white p-4 rounded-2xl border-2 border-sky-500 ring-2 ring-sky-500/15 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition-all select-none";
-                if (banner) banner.textContent = "Padrón de Alumnos de Reincorporación";
-            } else if (tipoVal === 'Equivalencia') {
-                if (cardEquiv) cardEquiv.className = "bg-white p-4 rounded-2xl border-2 border-indigo-500 ring-2 ring-indigo-500/15 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition-all select-none";
-                if (banner) banner.textContent = "Padrón de Alumnos de Equivalencia";
-            } else {
-                if (cardAll) cardAll.className = "bg-white p-4 rounded-2xl border-2 border-teal-500 ring-2 ring-teal-500/15 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition-all select-none";
-                if (banner) banner.textContent = "Registro General de Alumnos de Reincorporación y Equivalencia";
+                if (tramitesData.length === 0) tramitesData = [...SAMPLE_RECORDS];
             }
 
-            updateFiltersDropdowns();
-            updateResetFiltersVisibility();
-            renderTable();
-        };
+            refreshAllViews();
+            updateLiveStatusBadge(true, `Firestore Cloud + GitHub • ${tramitesData.length} registros`);
+        }
 
-        window.handleSearchInput = function() {
-            const input = document.getElementById('search-input');
-            const clearBtn = document.getElementById('btn-clear-search');
-            if (clearBtn) {
-                if (input && input.value.trim()) clearBtn.classList.remove('hidden');
-                else clearBtn.classList.add('hidden');
-            }
-            updateResetFiltersVisibility();
-            renderTable();
-        };
-
-        window.clearSearchInput = function() {
-            const input = document.getElementById('search-input');
-            const clearBtn = document.getElementById('btn-clear-search');
-            if (input) {
-                input.value = '';
-                input.focus();
-            }
-            if (clearBtn) clearBtn.classList.add('hidden');
-            updateResetFiltersVisibility();
-            renderTable();
-        };
-
-        window.handleCareerFilterChange = function() {
-            updateResetFiltersVisibility();
-            renderTable();
-        };
-
+        // ==================== INICIO DE SESIÓN Y PERMISOS ====================
         window.togglePasswordVisibility = function(inputId, btn) {
             const input = document.getElementById(inputId);
             if (!input) return;
@@ -1558,7 +1914,7 @@
 
             if (code === ADMIN_PASSWORD) {
                 sessionRole = 'admin';
-                sessionUser = { id: 'admin', fullname: 'Administrador General', role: 'admin' };
+                sessionUser = { id: 'admin-master', fullname: 'Administrador General', role: 'admin' };
                 enterApplication();
                 return;
             }
@@ -1568,12 +1924,14 @@
                 await window.forceGlobalServerSync(true);
                 matched = systemUsersData.find(u => String(u.password || '').trim().toLowerCase() === code.toLowerCase());
             }
+
             if (matched) {
                 sessionRole = matched.role || 'editor';
                 sessionUser = matched;
+                ensureSharedGithubCredentials();
                 enterApplication();
             } else {
-                showToast("Código de acceso incorrecto.", "error");
+                showToast("Código de acceso inválido.", "error");
                 if (codeInput) {
                     codeInput.value = '';
                     codeInput.focus();
@@ -1584,11 +1942,8 @@
         function enterApplication() {
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-screen').classList.remove('hidden');
-
-            document.getElementById('current-user-name').textContent = sessionUser?.fullname || 'Usuario';
-            document.getElementById('current-user-role').textContent =
-                sessionRole === 'admin' ? 'Administrador • Acceso Total' :
-                sessionRole === 'viewer' ? 'Operador' : 'Editor Operativo';
+            document.getElementById('current-user-name').textContent = sessionUser.fullname || 'Usuario';
+            document.getElementById('current-user-role').textContent = sessionRole === 'admin' ? 'Administrador • Acceso Total' : 'Operador Control Escolar';
 
             const adminBtn = document.getElementById('btn-open-admin-panel');
             if (adminBtn) {
@@ -1600,7 +1955,6 @@
                     adminBtn.classList.remove('inline-flex');
                 }
             }
-
             refreshAllViews();
             if (window.lucide) window.lucide.createIcons();
         }
@@ -1608,191 +1962,93 @@
         window.logout = function() {
             sessionRole = null;
             sessionUser = null;
-            const codeInput = document.getElementById('access-code');
-            if (codeInput) codeInput.value = '';
+            document.getElementById('access-code').value = '';
             document.getElementById('app-screen').classList.add('hidden');
             document.getElementById('login-screen').classList.remove('hidden');
-            showToast("Sesión cerrada correctamente.", "info");
         };
 
-        function updateResetFiltersVisibility() {
-            const btn = document.getElementById('btn-reset-all-filters');
-            const active = Boolean(
-                document.getElementById('search-input')?.value.trim() ||
-                document.getElementById('filter-tipo')?.value ||
-                document.getElementById('filter-licenciatura')?.value
-            );
-            if (active) {
-                btn.classList.remove('hidden');
-                btn.classList.add('inline-flex');
-            } else {
-                btn.classList.add('hidden');
-                btn.classList.remove('inline-flex');
-            }
+        // ==================== FILTROS Y VISTAS ====================
+        function getAllCareerNames() {
+            const set = new Set();
+            DEFAULT_CAREERS.forEach(c => {
+                if (!deletedCareerNames.has(c.toLowerCase())) set.add(c);
+            });
+            systemCareersData.forEach(c => {
+                const name = typeof c === 'string' ? c : c?.name;
+                if (name && !deletedCareerNames.has(name.toLowerCase())) set.add(name);
+            });
+            tramitesData.forEach(r => {
+                if (r.licenciatura) set.add(r.licenciatura);
+            });
+            return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
         }
 
-        window.resetAllFilters = function() {
-            document.getElementById('search-input').value = '';
-            document.getElementById('btn-clear-search').classList.add('hidden');
-            document.getElementById('filter-licenciatura').value = '';
-            setTipoTabFilter('');
-        };
+        function updateDashboardStats() {
+            const total = tramitesData.length;
+            const reinc = tramitesData.filter(r => normalizeTipoTramite(r.tipo) === 'Reincorporación').length;
+            const equiv = tramitesData.filter(r => normalizeTipoTramite(r.tipo) === 'Equivalencia').length;
 
-        // ==================== RENDERIZADO DE TABLA ====================
-        function renderTable() {
-            const tbody = document.getElementById('tramites-tbody');
-            const emptyState = document.getElementById('empty-state');
-            if (!tbody) return;
+            const elAll = document.getElementById('stat-type-all');
+            const elReinc = document.getElementById('stat-type-reincorporacion');
+            const elEquiv = document.getElementById('stat-type-equivalencia');
+            if (elAll) elAll.textContent = total;
+            if (elReinc) elReinc.textContent = reinc;
+            if (elEquiv) elEquiv.textContent = equiv;
+        }
 
-            const queryTokens = normalizeSearchText(document.getElementById('search-input')?.value || '').split(' ').filter(Boolean);
-            const tipoFilter = document.getElementById('filter-tipo')?.value || '';
-            const licFilter = document.getElementById('filter-licenciatura')?.value || '';
+        window.setTipoTabFilter = function(tipoVal) {
+            const sel = document.getElementById('filter-tipo');
+            if (sel) sel.value = tipoVal || '';
 
-            const filtered = tramitesData.filter(item => {
-                if (tipoFilter && normalizeTipoTramite(item.tipo) !== normalizeTipoTramite(tipoFilter)) return false;
-                if (licFilter && normalizeSearchText(item.licenciatura) !== normalizeSearchText(licFilter)) return false;
-                if (queryTokens.length > 0) {
-                    const hay = normalizeSearchText([
-                        item.matriculaNueva || item.matricula,
-                        item.matriculaVieja,
-                        item.tipo,
-                        item.licenciatura,
-                        item.alumno,
-                        item.grupoActa,
-                        item.grupoInterno,
-                        item.observaciones || item.comentario || item.documentacion
-                    ].join(' '));
-                    if (!queryTokens.every(tok => hay.includes(tok))) return false;
+            const cards = {
+                '': document.getElementById('type-card-all'),
+                'Reincorporación': document.getElementById('type-card-reincorporacion'),
+                'Equivalencia': document.getElementById('type-card-equivalencia')
+            };
+            Object.entries(cards).forEach(([key, card]) => {
+                if (!card) return;
+                if (key === (tipoVal || '')) {
+                    card.className = "bg-white p-4 rounded-2xl border-2 border-teal-500 ring-2 ring-teal-500/15 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition-all select-none";
+                } else {
+                    card.className = "bg-white p-4 rounded-2xl border-2 border-slate-200/80 shadow-sm flex items-center justify-between cursor-pointer hover:border-teal-400 transition-all select-none";
                 }
-                return true;
             });
 
-            lastFilteredRecordIds = filtered.map(r => String(r.id));
-            updateBulkDeleteToolbar();
-            document.getElementById('table-counter-badge').textContent = `Mostrando ${filtered.length} de ${tramitesData.length} registros`;
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
+            const banner = document.getElementById('table-title-banner');
+            if (banner) {
+                if (tipoVal === 'Reincorporación') banner.textContent = "Padrón Exclusivo de Alumnos de Reincorporación";
+                else if (tipoVal === 'Equivalencia') banner.textContent = "Padrón Exclusivo de Alumnos de Equivalencia";
+                else banner.textContent = "Registro General de Alumnos de Reincorporación y Equivalencia";
             }
-            emptyState.classList.add('hidden');
-
-            tbody.innerHTML = filtered.map((rec, idx) => {
-                const tipoNorm = normalizeTipoTramite(rec.tipo);
-                const tipoBadge = tipoNorm === 'Equivalencia'
-                    ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
-                    : 'bg-sky-50 text-sky-800 border-sky-200';
-
-                const safeId = escapeHtml(rec.id);
-                const isChecked = selectedRecordIds.has(String(rec.id)) ? 'checked' : '';
-                const highlightClass = recentlyUpdatedRecordIds.has(String(rec.id)) ? 'row-live-updated' : '';
-                const matNueva = rec.matriculaNueva || rec.matricula || '—';
-                const matVieja = rec.matriculaVieja || 'N/A';
-                const grupoActa = rec.grupoActa || '—';
-                const grupoInterno = rec.grupoInterno || '—';
-                const obsText = rec.observaciones || rec.comentario || rec.documentacion || 'Sin observaciones registradas.';
-
-                const deleteBtnHtml = sessionRole === 'viewer'
-                    ? ''
-                    : `<button type="button" onclick="confirmDeleteRecord('${safeId}')" title="Eliminar expediente"
-                            class="inline-flex items-center justify-center p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
-                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
-                        </button>`;
-
-                return `
-                    <tr class="hover:bg-slate-50/90 transition-colors align-top ${highlightClass}">
-                        <td class="py-2.5 px-2 text-center no-print">
-                            <input type="checkbox" ${isChecked} onchange="toggleRecordSelection('${safeId}', this.checked)"
-                                class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer">
-                        </td>
-                        <td class="py-2.5 px-2 text-center font-semibold text-slate-500">${idx + 1}</td>
-                        <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
-                            <span class="inline-flex px-2.5 py-0.5 rounded-lg border text-[11px] font-bold ${tipoBadge}">
-                                ${escapeHtml(tipoNorm)}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-2.5 text-xs font-medium text-slate-700 break-words">${escapeHtml(rec.licenciatura)}</td>
-                        <td class="py-2.5 px-2.5 font-semibold text-slate-900 text-xs break-words">${escapeHtml(rec.alumno)}</td>
-                        <td class="py-2.5 px-2.5 font-mono font-semibold text-slate-600 text-xs text-center whitespace-nowrap">${escapeHtml(matVieja)}</td>
-                        <td class="py-2.5 px-2.5 font-mono font-bold text-teal-700 text-xs text-center whitespace-nowrap">${escapeHtml(matNueva)}</td>
-                        <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
-                            <span class="inline-flex px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-mono text-xs font-semibold">
-                                ${escapeHtml(grupoActa)}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
-                            <span class="inline-flex px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-mono text-xs font-semibold">
-                                ${escapeHtml(grupoInterno)}
-                            </span>
-                        </td>
-                        <td class="py-2.5 px-2.5 text-xs text-slate-700">
-                            <p class="leading-snug break-words">${escapeHtml(obsText)}</p>
-                        </td>
-                        <td class="py-2.5 px-2.5 text-right no-print whitespace-nowrap">
-                            <div class="inline-flex items-center justify-end gap-1">
-                                <button type="button" onclick="openRecordModal('${safeId}')" title="Modificar expediente"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white border border-teal-200 hover:border-teal-600 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
-                                    <i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i>
-                                    <span>Modificar</span>
-                                </button>
-                                ${deleteBtnHtml}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-            if (window.lucide) window.lucide.createIcons();
-        }
-
-        // ==================== SELECCIÓN Y BORRADO ====================
-        function updateBulkDeleteToolbar() {
-            const validIds = new Set(tramitesData.map(r => String(r.id)));
-            selectedRecordIds.forEach(id => {
-                if (!validIds.has(id)) selectedRecordIds.delete(id);
-            });
-
-            const btnSel = document.getElementById('btn-delete-selected');
-            const labelSel = document.getElementById('btn-delete-selected-label');
-            const masterCb = document.getElementById('select-all-records-checkbox');
-
-            if (selectedRecordIds.size > 0 && sessionRole !== 'viewer') {
-                btnSel.classList.remove('hidden');
-                btnSel.classList.add('inline-flex');
-                labelSel.textContent = `Borrar Seleccionados (${selectedRecordIds.size})`;
-            } else {
-                btnSel.classList.add('hidden');
-                btnSel.classList.remove('inline-flex');
-            }
-
-            if (masterCb) {
-                masterCb.checked = lastFilteredRecordIds.length > 0 && lastFilteredRecordIds.every(id => selectedRecordIds.has(id));
-            }
-        }
-
-        window.toggleRecordSelection = function(id, checked) {
-            if (checked) selectedRecordIds.add(String(id));
-            else selectedRecordIds.delete(String(id));
-            updateBulkDeleteToolbar();
-        };
-
-        window.toggleSelectAllVisibleRecords = function(checked) {
-            lastFilteredRecordIds.forEach(id => {
-                if (checked) selectedRecordIds.add(id);
-                else selectedRecordIds.delete(id);
-            });
+            updateResetFiltersVisibility();
             renderTable();
         };
 
-        // ==================== MODAL DE REGISTRO / EDICIÓN ====================
-        function populateModalCareerSelect(selectedValue = '') {
+        function updateLicenciaturaFilter() {
+            const select = document.getElementById('filter-licenciatura');
+            if (!select) return;
+            const current = select.value;
+            const careers = getAllCareerNames();
+            select.innerHTML = `<option value="">Todas las Licenciaturas (${tramitesData.length})</option>`;
+            careers.forEach(name => {
+                const count = tramitesData.filter(r => r.licenciatura === name).length;
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = `${name} (${count})`;
+                select.appendChild(opt);
+            });
+            if (current && careers.includes(current)) select.value = current;
+        }
+
+        function updateRecordCareerSelect(selectedValue = '') {
             const select = document.getElementById('field-licenciatura');
+            if (!select) return;
             const careers = getAllCareerNames();
             select.innerHTML = `<option value="">Seleccione una licenciatura...</option>`;
-            careers.forEach(c => {
+            careers.forEach(name => {
                 const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = c;
+                opt.value = name;
+                opt.textContent = name;
                 select.appendChild(opt);
             });
             const customOpt = document.createElement('option');
@@ -1806,15 +2062,18 @@
                 } else {
                     select.value = '__custom__';
                     const customInput = document.getElementById('field-licenciatura-custom');
-                    customInput.classList.remove('hidden');
-                    customInput.required = true;
-                    customInput.value = selectedValue;
+                    if (customInput) {
+                        customInput.classList.remove('hidden');
+                        customInput.required = true;
+                        customInput.value = selectedValue;
+                    }
                 }
             }
         }
 
         window.handleRecordCareerSelectChange = function(selectEl) {
             const customInput = document.getElementById('field-licenciatura-custom');
+            if (!customInput || !selectEl) return;
             if (selectEl.value === '__custom__') {
                 customInput.classList.remove('hidden');
                 customInput.required = true;
@@ -1826,77 +2085,281 @@
             }
         };
 
-        function findDuplicateMatriculaRecord(matNuevaVal, matViejaVal, ignoreRecordId = '') {
-            const cleanNueva = String(matNuevaVal || '').trim().toUpperCase();
-            const cleanVieja = String(matViejaVal || '').trim().toUpperCase();
-            const isValid = (m) => m && m !== 'SIN-MAT' && m !== 'N/A' && m !== 'NA';
+        function updateResetFiltersVisibility() {
+            const btn = document.getElementById('btn-reset-all-filters');
+            if (!btn) return;
+            const hasSearch = Boolean((document.getElementById('search-input')?.value || '').trim());
+            const hasTipo = Boolean(document.getElementById('filter-tipo')?.value);
+            const hasLic = Boolean(document.getElementById('filter-licenciatura')?.value);
+            if (hasSearch || hasTipo || hasLic) {
+                btn.classList.remove('hidden');
+                btn.classList.add('inline-flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('inline-flex');
+            }
+        }
 
+        window.handleSearchInput = function() {
+            const input = document.getElementById('search-input');
+            const clearBtn = document.getElementById('btn-clear-search');
+            if (clearBtn) {
+                if (input && input.value.trim() !== '') clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+            }
+            updateResetFiltersVisibility();
+            renderTable();
+        };
+
+        window.clearSearchInput = function() {
+            const input = document.getElementById('search-input');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            document.getElementById('btn-clear-search')?.classList.add('hidden');
+            updateResetFiltersVisibility();
+            renderTable();
+        };
+
+        window.handleCareerFilterChange = function() {
+            updateResetFiltersVisibility();
+            renderTable();
+        };
+
+        window.resetAllFilters = function() {
+            const sInput = document.getElementById('search-input');
+            const licSel = document.getElementById('filter-licenciatura');
+            if (sInput) sInput.value = '';
+            document.getElementById('btn-clear-search')?.classList.add('hidden');
+            if (licSel) licSel.value = '';
+            window.setTipoTabFilter('');
+        };
+
+        function updateBulkDeleteToolbar() {
+            const validIds = new Set(tramitesData.map(r => String(r.id)));
+            selectedRecordIds.forEach(id => {
+                if (!validIds.has(id)) selectedRecordIds.delete(id);
+            });
+            const btnSel = document.getElementById('btn-delete-selected');
+            const labelSel = document.getElementById('btn-delete-selected-label');
+            const masterCb = document.getElementById('select-all-records-checkbox');
+
+            if (btnSel && labelSel) {
+                if (selectedRecordIds.size > 0) {
+                    btnSel.classList.remove('hidden');
+                    btnSel.classList.add('inline-flex');
+                    labelSel.textContent = `Borrar Seleccionados (${selectedRecordIds.size})`;
+                } else {
+                    btnSel.classList.add('hidden');
+                    btnSel.classList.remove('inline-flex');
+                }
+            }
+            if (masterCb) {
+                masterCb.checked = lastFilteredRecordIds.length > 0 && lastFilteredRecordIds.every(id => selectedRecordIds.has(id));
+            }
+        }
+
+        window.toggleRecordSelection = function(recordId, checked) {
+            const idStr = String(recordId);
+            if (checked) selectedRecordIds.add(idStr);
+            else selectedRecordIds.delete(idStr);
+            updateBulkDeleteToolbar();
+        };
+
+        window.toggleSelectAllVisibleRecords = function(checked) {
+            lastFilteredRecordIds.forEach(idStr => {
+                if (checked) selectedRecordIds.add(idStr);
+                else selectedRecordIds.delete(idStr);
+            });
+            renderTable();
+        };
+
+        function renderTable() {
+            const tbody = document.getElementById('tramites-tbody');
+            const emptyState = document.getElementById('empty-state');
+            if (!tbody) return;
+
+            const queryTokens = normalizeSearchText(document.getElementById('search-input')?.value || '').split(' ').filter(Boolean);
+            const tipoFilter = document.getElementById('filter-tipo')?.value || '';
+            const licFilter = document.getElementById('filter-licenciatura')?.value || '';
+
+            const filtered = tramitesData.filter(item => {
+                const tipoNorm = normalizeTipoTramite(item.tipo);
+                if (tipoFilter && tipoNorm !== tipoFilter) return false;
+                if (licFilter && item.licenciatura !== licFilter) return false;
+                if (queryTokens.length > 0) {
+                    const hay = normalizeSearchText([
+                        item.alumno,
+                        item.matriculaNueva,
+                        item.matriculaVieja,
+                        item.licenciatura,
+                        tipoNorm,
+                        item.grupoActa,
+                        item.grupoInterno,
+                        item.observaciones
+                    ].join(' '));
+                    if (!queryTokens.every(tok => hay.includes(tok))) return false;
+                }
+                return true;
+            });
+
+            lastFilteredRecordIds = filtered.map(r => String(r.id));
+            updateBulkDeleteToolbar();
+
+            const counterBadge = document.getElementById('table-counter-badge');
+            if (counterBadge) counterBadge.textContent = `Mostrando ${filtered.length} de ${tramitesData.length} registros`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState?.classList.remove('hidden');
+                return;
+            }
+            emptyState?.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map((rec, idx) => {
+                const safeId = escapeHtml(rec.id);
+                const tipoNorm = normalizeTipoTramite(rec.tipo);
+                const tipoBadge = tipoNorm === 'Equivalencia'
+                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                    : 'bg-sky-50 text-sky-700 border-sky-200';
+                const isChecked = selectedRecordIds.has(String(rec.id)) ? 'checked' : '';
+                const highlightClass = recentlyUpdatedRecordIds.has(String(rec.id)) ? 'row-live-updated' : '';
+                const liveDraft = activeRemoteDrafts.get(String(rec.id));
+                const liveDraftBadge = liveDraft
+                    ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-ping"></span>Editando: ${escapeHtml(liveDraft.by || 'Usuario')}</span>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors align-top ${highlightClass}">
+                        <td class="py-3 px-2 text-center no-print">
+                            <input type="checkbox" ${isChecked} onchange="toggleRecordSelection('${safeId}', this.checked)"
+                                class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer">
+                        </td>
+                        <td class="py-3 px-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="py-3 px-2.5 text-center">
+                            <span class="inline-flex px-2.5 py-1 rounded-lg border text-[11px] font-bold ${tipoBadge}">
+                                ${escapeHtml(tipoNorm)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-xs font-medium text-slate-700 break-words">${escapeHtml(rec.licenciatura)}</td>
+                        <td class="py-3 px-2.5 font-semibold text-slate-900 text-xs break-words">
+                            <div>${escapeHtml(rec.alumno)}</div>
+                            ${liveDraftBadge}
+                        </td>
+                        <td class="py-3 px-2.5 text-center font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(rec.matriculaVieja || '—')}</td>
+                        <td class="py-3 px-2.5 text-center font-mono font-bold text-teal-700 text-xs whitespace-nowrap">${escapeHtml(rec.matriculaNueva || '—')}</td>
+                        <td class="py-3 px-2.5 text-center whitespace-nowrap">
+                            <span class="inline-flex px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-mono text-xs font-bold">
+                                ${escapeHtml(rec.grupoActa || '—')}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-center whitespace-nowrap">
+                            <span class="inline-flex px-2.5 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-mono text-xs font-bold">
+                                ${escapeHtml(rec.grupoInterno || '—')}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-xs text-slate-700 leading-snug break-words">${escapeHtml(rec.observaciones || 'Sin observaciones.')}</td>
+                        <td class="py-3 px-2.5 text-center no-print whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-1">
+                                <button type="button" onclick="openRecordModal('${safeId}')" title="Modificar registro"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white border border-teal-200 hover:border-teal-600 rounded-lg text-xs font-semibold transition-colors">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    <span>Modificar</span>
+                                </button>
+                                <button type="button" onclick="confirmDeleteRecord('${safeId}')" title="Eliminar registro"
+                                    class="inline-flex items-center justify-center p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function refreshAllViews() {
+            updateDashboardStats();
+            updateLicenciaturaFilter();
+            updateRecordCareerSelect('');
+            renderTable();
+            renderUsersTable();
+            renderCareersTable();
+        }
+
+        // ==================== CAPTURA Y EDICIÓN DE EXPEDIENTES ====================
+        function findDuplicateMatriculaRecord(matNueva, matVieja, ignoreId = '') {
+            const cleanNew = String(matNueva || '').trim().toUpperCase();
+            const cleanOld = String(matVieja || '').trim().toUpperCase();
             return tramitesData.find(r => {
-                if (String(r.id) === String(ignoreRecordId || '')) return false;
-                const rNueva = String(r.matriculaNueva || r.matricula || '').trim().toUpperCase();
-                const rVieja = String(r.matriculaVieja || '').trim().toUpperCase();
-                if (isValid(cleanNueva) && (rNueva === cleanNueva || rVieja === cleanNueva)) return true;
-                if (isValid(cleanVieja) && (rNueva === cleanVieja || rVieja === cleanVieja)) return true;
+                if (String(r.id) === String(ignoreId || '')) return false;
+                const rNew = String(r.matriculaNueva || '').trim().toUpperCase();
+                const rOld = String(r.matriculaVieja || '').trim().toUpperCase();
+                if (cleanNew && (rNew === cleanNew || rOld === cleanNew)) return true;
+                if (cleanOld && (rNew === cleanOld || rOld === cleanOld)) return true;
                 return false;
             }) || null;
         }
 
         window.checkDuplicateMatriculaLive = function() {
             const existingId = document.getElementById('record-id')?.value?.trim() || '';
-            const matNuevaVal = document.getElementById('field-matricula-nueva')?.value || '';
-            const matViejaVal = document.getElementById('field-matricula-vieja')?.value || '';
+            const matNueva = document.getElementById('field-matricula-nueva')?.value || '';
+            const matVieja = document.getElementById('field-matricula-vieja')?.value || '';
             const dupAlert = document.getElementById('duplicate-matricula-alert');
             const dupText = document.getElementById('duplicate-matricula-text');
-            const matNuevaInput = document.getElementById('field-matricula-nueva');
             const saveBtn = document.getElementById('btn-save-record');
+            if (!dupAlert || !dupText) return null;
 
-            const duplicate = findDuplicateMatriculaRecord(matNuevaVal, matViejaVal, existingId);
-            if (duplicate) {
-                dupText.textContent = `⚠️ El alumno ya existe: ${duplicate.alumno} (${normalizeTipoTramite(duplicate.tipo)}) • ${duplicate.licenciatura}. No se permite duplicar matrícula.`;
+            const dup = findDuplicateMatriculaRecord(matNueva, matVieja, existingId);
+            if (dup) {
+                dupText.textContent = `Matrícula duplicada: ya pertenece a ${dup.alumno} (${dup.licenciatura}).`;
                 dupAlert.classList.remove('hidden');
-                matNuevaInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/20');
-                saveBtn.disabled = true;
-                if (window.lucide) window.lucide.createIcons();
+                if (saveBtn) saveBtn.disabled = true;
             } else {
                 dupAlert.classList.add('hidden');
-                matNuevaInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
-                saveBtn.disabled = false;
+                if (saveBtn) saveBtn.disabled = false;
             }
-            return duplicate;
+            return dup;
         };
 
         window.openRecordModal = function(recordId = null) {
             const modal = document.getElementById('record-modal');
             const form = document.getElementById('record-form');
             const title = document.getElementById('record-modal-title');
-            const customInput = document.getElementById('field-licenciatura-custom');
+            const customCareerInput = document.getElementById('field-licenciatura-custom');
+            const dupAlert = document.getElementById('duplicate-matricula-alert');
+            const saveBtn = document.getElementById('btn-save-record');
 
             form.reset();
-            document.getElementById('duplicate-matricula-alert').classList.add('hidden');
-            document.getElementById('field-matricula-nueva').classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
-            document.getElementById('btn-save-record').disabled = false;
-            customInput.classList.add('hidden');
-            customInput.required = false;
+            dupAlert?.classList.add('hidden');
+            if (saveBtn) saveBtn.disabled = false;
+            if (customCareerInput) {
+                customCareerInput.classList.add('hidden');
+                customCareerInput.required = false;
+                customCareerInput.value = '';
+            }
 
             if (recordId) {
                 const rec = tramitesData.find(r => String(r.id) === String(recordId));
                 if (!rec) return;
-                title.textContent = "Modificar Expediente de Reincorporación / Equivalencia";
+                title.textContent = "Modificar Alumno de Reincorporación / Equivalencia";
                 document.getElementById('record-id').value = rec.id;
-                document.getElementById('field-matricula-nueva').value = rec.matriculaNueva || rec.matricula || '';
+                document.getElementById('field-matricula-nueva').value = rec.matriculaNueva || '';
                 document.getElementById('field-matricula-vieja').value = rec.matriculaVieja || '';
-                document.getElementById('field-alumno').value = rec.alumno || '';
                 document.getElementById('field-tipo').value = normalizeTipoTramite(rec.tipo);
-                populateModalCareerSelect(rec.licenciatura || '');
+                document.getElementById('field-alumno').value = rec.alumno || '';
+                updateRecordCareerSelect(rec.licenciatura || '');
                 document.getElementById('field-grupo-acta').value = rec.grupoActa || '';
                 document.getElementById('field-grupo-interno').value = rec.grupoInterno || '';
-                document.getElementById('field-observaciones').value = rec.observaciones || rec.comentario || rec.documentacion || '';
+                document.getElementById('field-observaciones').value = rec.observaciones || '';
             } else {
                 title.textContent = "Registrar Alumno de Reincorporación / Equivalencia";
                 document.getElementById('record-id').value = '';
-                const activeTipo = document.getElementById('filter-tipo')?.value;
-                if (activeTipo) document.getElementById('field-tipo').value = normalizeTipoTramite(activeTipo);
-                populateModalCareerSelect('');
+                const currentTipoFilter = document.getElementById('filter-tipo')?.value || '';
+                document.getElementById('field-tipo').value = currentTipoFilter || 'Reincorporación';
+                updateRecordCareerSelect('');
             }
 
             modal.classList.remove('hidden');
@@ -1907,16 +2370,16 @@
             document.getElementById('record-modal').classList.add('hidden');
         };
 
-        window.saveRecord = function(e) {
+        window.saveRecord = async function(e) {
             e.preventDefault();
             const existingId = document.getElementById('record-id').value.trim();
             const matriculaNueva = document.getElementById('field-matricula-nueva').value.trim().toUpperCase();
             const matriculaVieja = document.getElementById('field-matricula-vieja').value.trim().toUpperCase();
-            const alumno = document.getElementById('field-alumno').value.trim().toUpperCase();
             const tipo = normalizeTipoTramite(document.getElementById('field-tipo').value);
-            const carSel = document.getElementById('field-licenciatura').value;
-            const carCustom = document.getElementById('field-licenciatura-custom').value.trim();
-            const licenciatura = carSel === '__custom__' ? carCustom : carSel;
+            const alumno = document.getElementById('field-alumno').value.trim().toUpperCase();
+            const careerSel = document.getElementById('field-licenciatura').value;
+            const careerCustom = document.getElementById('field-licenciatura-custom').value.trim();
+            const licenciatura = careerSel === '__custom__' ? careerCustom : careerSel;
             const grupoActa = document.getElementById('field-grupo-acta').value.trim().toUpperCase();
             const grupoInterno = document.getElementById('field-grupo-interno').value.trim().toUpperCase();
             const observaciones = document.getElementById('field-observaciones').value.trim();
@@ -1926,21 +2389,22 @@
                 return;
             }
 
-            const duplicateRec = findDuplicateMatriculaRecord(matriculaNueva, matriculaVieja, existingId);
-            if (duplicateRec) {
+            const dup = findDuplicateMatriculaRecord(matriculaNueva, matriculaVieja, existingId);
+            if (dup) {
                 window.checkDuplicateMatriculaLive();
-                showToast(`La matrícula ya está registrada para ${duplicateRec.alumno}.`, "error");
+                showToast(`La matrícula ya está asignada a ${dup.alumno}.`, "error");
                 return;
             }
 
             const recordId = existingId || ('req-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
-            recentlyUpdatedRecordIds.add(recordId);
-            setTimeout(() => recentlyUpdatedRecordIds.delete(recordId), 2400);
+            deletedRecordIds.delete(String(recordId));
+            recentlyUpdatedRecordIds.add(String(recordId));
+            setTimeout(() => recentlyUpdatedRecordIds.delete(String(recordId)), 2400);
 
             const payload = {
                 id: recordId,
                 matriculaNueva,
-                matriculaVieja: matriculaVieja || 'N/A',
+                matriculaVieja,
                 tipo,
                 licenciatura,
                 alumno,
@@ -1951,101 +2415,73 @@
             };
 
             if (existingId) {
-                const idx = tramitesData.findIndex(r => String(r.id) === existingId);
+                const idx = tramitesData.findIndex(r => String(r.id) === String(existingId));
                 if (idx !== -1) tramitesData[idx] = payload;
                 else tramitesData.unshift(payload);
             } else {
                 tramitesData.unshift(payload);
             }
 
-            saveStateToMemory(true, existingId ? `Expediente actualizado (${alumno})` : `Nuevo alumno (${alumno})`, payload);
             closeRecordModal();
             refreshAllViews();
-            showToast(existingId ? "Expediente modificado y sincronizado en vivo." : "Alumno registrado y sincronizado en vivo.", "success");
+
+            if (isFirebaseReady && db && currentUserAuth) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordId)), payload).catch(() => {});
+            }
+            await saveStateToMemory(true, existingId ? `Expediente actualizado (${alumno})` : `Nuevo registro (${alumno})`, payload);
+            showToast(existingId ? "Registro actualizado y sincronizado." : "Alumno registrado y sincronizado.", "success");
         };
 
-        // ==================== CONFIRMACIÓN Y ELIMINACIÓN ====================
-        function openConfirmDialog(title, message, onConfirm) {
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-message').textContent = message;
-            pendingConfirmCallback = onConfirm;
-            document.getElementById('confirm-modal').classList.remove('hidden');
-        }
-
-        window.executeConfirmAction = function() {
-            const cb = pendingConfirmCallback;
-            closeConfirmModal();
-            if (typeof cb === 'function') cb();
-        };
-
-        window.closeConfirmModal = function() {
-            document.getElementById('confirm-modal').classList.add('hidden');
-            pendingConfirmCallback = null;
-        };
-
-        window.confirmDeleteRecord = function(id) {
-            const rec = tramitesData.find(r => String(r.id) === String(id));
+        window.confirmDeleteRecord = function(recordId) {
+            const rec = tramitesData.find(r => String(r.id) === String(recordId));
+            const label = rec ? `${rec.alumno} (${rec.matriculaNueva})` : recordId;
             openConfirmDialog(
-                "¿Eliminar expediente?",
-                `Se eliminará el registro de "${rec ? rec.alumno : id}" de forma permanente.`,
-                () => {
-                    deletedRecordIds.add(String(id));
-                    tramitesData = tramitesData.filter(r => String(r.id) !== String(id));
-                    selectedRecordIds.delete(String(id));
-                    if (isFirebaseReady && db && currentUserAuth) {
-                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(id))).catch(() => {});
-                    }
-                    saveStateToMemory(true, `Expediente eliminado (${rec ? rec.alumno : id})`);
+                "¿Eliminar registro?",
+                `Se eliminará permanentemente a "${label}" de la base de datos.`,
+                async () => {
+                    deletedRecordIds.add(String(recordId));
+                    selectedRecordIds.delete(String(recordId));
+                    tramitesData = tramitesData.filter(r => String(r.id) !== String(recordId));
                     refreshAllViews();
-                    showToast("Expediente eliminado y sincronizado.", "success");
+                    if (isFirebaseReady && db && currentUserAuth) {
+                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordId))).catch(() => {});
+                    }
+                    await saveStateToMemory(true, `Registro eliminado (${label})`);
+                    showToast("Registro eliminado y sincronizado.", "success");
                 }
             );
         };
 
         window.confirmDeleteSelectedRecords = function() {
             if (selectedRecordIds.size === 0) return;
-            const count = selectedRecordIds.size;
+            const idsToDelete = Array.from(selectedRecordIds);
             openConfirmDialog(
-                `¿Eliminar ${count} expediente(s)?`,
-                "Los registros seleccionados se eliminarán permanentemente de la base de datos en la nube.",
-                () => {
-                    selectedRecordIds.forEach(id => {
-                        deletedRecordIds.add(String(id));
+                `¿Eliminar ${idsToDelete.length} registro(s) seleccionados?`,
+                "Los registros marcados se eliminarán permanentemente para todos los usuarios.",
+                async () => {
+                    const idSet = new Set(idsToDelete);
+                    idsToDelete.forEach(id => {
+                        deletedRecordIds.add(id);
                         if (isFirebaseReady && db && currentUserAuth) {
-                            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(id))).catch(() => {});
+                            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', id)).catch(() => {});
                         }
                     });
-                    tramitesData = tramitesData.filter(r => !selectedRecordIds.has(String(r.id)));
                     selectedRecordIds.clear();
-                    saveStateToMemory(true, `${count} expediente(s) eliminados`);
+                    tramitesData = tramitesData.filter(r => !idSet.has(String(r.id)));
                     refreshAllViews();
-                    showToast(`${count} expediente(s) eliminados permanentemente.`, "success");
+                    await saveStateToMemory(true, `${idsToDelete.length} registro(s) eliminados`);
+                    showToast(`${idsToDelete.length} registro(s) eliminados.`, "success");
                 }
             );
         };
 
-        window.confirmDeleteSelectedRecords = function() {
-            if (selectedRecordIds.size === 0) return;
-            const count = selectedRecordIds.size;
-            openConfirmDialog(
-                `¿Eliminar ${count} expediente(s)?`,
-                "Los registros seleccionados se eliminarán permanentemente.",
-                () => {
-                    tramitesData = tramitesData.filter(r => !selectedRecordIds.has(String(r.id)));
-                    selectedRecordIds.clear();
-                    saveStateToMemory(true);
-                    refreshAllViews();
-                    showToast(`${count} expediente(s) eliminados.`, "success");
-                }
-            );
-        };
-
-        // ==================== PANEL ADMINISTRADOR ====================
+        // ==================== PANEL DE ADMINISTRADOR ====================
         window.openAdminModal = function() {
             if (sessionRole !== 'admin') return;
             document.getElementById('admin-modal').classList.remove('hidden');
             renderUsersTable();
             renderCareersTable();
+            updateGithubConfigUI();
             if (window.lucide) window.lucide.createIcons();
         };
 
@@ -2054,9 +2490,10 @@
         };
 
         window.switchAdminSubtab = function(tab) {
-            ['users', 'careers'].forEach(t => {
+            ['users', 'careers', 'github'].forEach(t => {
                 const btn = document.getElementById('admin-subtab-' + t);
                 const sec = document.getElementById('admin-section-' + t);
+                if (!btn || !sec) return;
                 if (t === tab) {
                     btn.className = "px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2";
                     sec.classList.remove('hidden');
@@ -2070,61 +2507,41 @@
 
         function renderUsersTable() {
             const tbody = document.getElementById('users-tbody');
-            document.getElementById('users-count-badge').textContent = `${systemUsersData.length} usuario(s)`;
+            const badge = document.getElementById('users-count-badge');
+            if (!tbody) return;
+            if (badge) badge.textContent = `${systemUsersData.length} usuario(s)`;
             if (systemUsersData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Sin usuarios registrados aún.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">No hay usuarios operativos registrados aún.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = systemUsersData.map(u => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(u.fullname)}</td>
-                    <td class="py-2.5 px-3 font-mono font-bold text-teal-600 text-center">${escapeHtml(u.password)}</td>
-                    <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">${u.role === 'viewer' ? 'Operador' : 'Editor'}</span></td>
-                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                        <button type="button" onclick="editSystemUser('${escapeHtml(u.id)}')" class="p-1.5 text-slate-500 hover:text-teal-600 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                        <button type="button" onclick="deleteSystemUser('${escapeHtml(u.id)}')" class="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = systemUsersData.map(u => {
+                const safeId = escapeHtml(u.id);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(u.fullname)}</td>
+                        <td class="py-2.5 px-3 text-center font-mono font-bold text-teal-600">${escapeHtml(u.password)}</td>
+                        <td class="py-2.5 px-3 text-center">${u.role === 'viewer' ? 'Operador' : 'Editor Completo'}</td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <button type="button" onclick="editSystemUser('${safeId}')" class="p-1.5 text-slate-500 hover:text-teal-600 rounded-lg">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="confirmDeleteUser('${safeId}')" class="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
             if (window.lucide) window.lucide.createIcons();
         }
 
-        window.saveSystemUser = function(e) {
-            e.preventDefault();
-            const editId = document.getElementById('edit-user-id').value.trim();
-            const fullname = document.getElementById('sys-user-fullname').value.trim();
-            const password = document.getElementById('sys-user-password').value.trim();
-            const role = document.getElementById('sys-user-role').value;
-            if (!fullname || !password) return;
-            if (password === ADMIN_PASSWORD) {
-                showToast("Código reservado para el Administrador.", "error");
-                return;
-            }
-            const id = editId || ('usr-' + Date.now());
-            deletedUserIds.delete(String(id));
-            const obj = { id, fullname, password, role, updatedAt: Date.now() };
-            if (editId) {
-                const idx = systemUsersData.findIndex(u => u.id === editId);
-                if (idx !== -1) systemUsersData[idx] = obj;
-            } else {
-                systemUsersData.push(obj);
-            }
-            if (isFirebaseReady && db && currentUserAuth) {
-                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', String(id)), obj, { merge: true }).catch(() => {});
-            }
-            resetUserForm();
-            saveStateToMemory(true, `Usuario guardado (${fullname})`);
-            renderUsersTable();
-            showToast("Usuario guardado permanentemente en la nube.", "success");
-        };
-
-        window.editSystemUser = function(id) {
-            const u = systemUsersData.find(x => x.id === id);
-            if (!u) return;
-            document.getElementById('edit-user-id').value = u.id;
-            document.getElementById('sys-user-fullname').value = u.fullname;
-            document.getElementById('sys-user-password').value = u.password;
-            document.getElementById('sys-user-role').value = u.role;
+        window.editSystemUser = function(userId) {
+            const user = systemUsersData.find(u => String(u.id) === String(userId));
+            if (!user) return;
+            document.getElementById('edit-user-id').value = user.id;
+            document.getElementById('sys-user-fullname').value = user.fullname || '';
+            document.getElementById('sys-user-password').value = user.password || '';
+            document.getElementById('sys-user-role').value = user.role || 'editor';
             document.getElementById('btn-save-user-text').textContent = "Actualizar Usuario";
             document.getElementById('btn-cancel-edit-user').classList.remove('hidden');
         };
@@ -2136,82 +2553,116 @@
             document.getElementById('btn-cancel-edit-user').classList.add('hidden');
         };
 
-        window.deleteSystemUser = function(id) {
-            deletedUserIds.add(String(id));
-            systemUsersData = systemUsersData.filter(u => u.id !== id);
-            if (isFirebaseReady && db && currentUserAuth) {
-                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', String(id))).catch(() => {});
+        window.saveSystemUser = async function(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-user-id').value.trim();
+            const fullname = document.getElementById('sys-user-fullname').value.trim();
+            const password = document.getElementById('sys-user-password').value.trim();
+            const role = document.getElementById('sys-user-role').value || 'editor';
+            if (!fullname || !password) return;
+            if (password === ADMIN_PASSWORD) {
+                showToast("Ese código está reservado para el Administrador.", "error");
+                return;
             }
-            saveStateToMemory(true, "Usuario eliminado");
+            const userId = editId || ('usr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+            deletedUserIds.delete(String(userId));
+            const userObj = {
+                id: userId,
+                fullname,
+                password,
+                role,
+                ghToken: (githubConfig && githubConfig.token) ? githubConfig.token : '',
+                updatedAt: Date.now()
+            };
+            if (editId) {
+                const idx = systemUsersData.findIndex(u => String(u.id) === editId);
+                if (idx !== -1) systemUsersData[idx] = userObj;
+                else systemUsersData.push(userObj);
+            } else {
+                systemUsersData.push(userObj);
+            }
+            resetUserForm();
             renderUsersTable();
-            showToast("Usuario eliminado de la base de datos.", "success");
+            if (isFirebaseReady && db && currentUserAuth) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', userId), userObj).catch(() => {});
+            }
+            await saveStateToMemory(true, editId ? `Usuario actualizado (${fullname})` : `Nuevo usuario (${fullname})`);
+            showToast("Usuario guardado y sincronizado.", "success");
+        };
+
+        window.confirmDeleteUser = function(userId) {
+            const user = systemUsersData.find(u => String(u.id) === String(userId));
+            const label = user ? user.fullname : userId;
+            openConfirmDialog(
+                "¿Eliminar usuario?",
+                `Se eliminará el acceso de "${label}".`,
+                async () => {
+                    deletedUserIds.add(String(userId));
+                    systemUsersData = systemUsersData.filter(u => String(u.id) !== String(userId));
+                    renderUsersTable();
+                    if (isFirebaseReady && db && currentUserAuth) {
+                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', String(userId))).catch(() => {});
+                    }
+                    await saveStateToMemory(true, `Usuario eliminado (${label})`);
+                    showToast("Usuario eliminado.", "success");
+                }
+            );
         };
 
         function renderCareersTable() {
             const tbody = document.getElementById('careers-tbody');
-            const list = getAllCareerNames();
-            document.getElementById('careers-count-badge').textContent = `${list.length} licenciatura(s)`;
-            tbody.innerHTML = list.map(name => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHtml(name)}</td>
-                    <td class="py-2.5 px-4 text-center">
-                        <button type="button" onclick="deleteSystemCareer('${encodeURIComponent(name)}')" class="px-2.5 py-1 text-rose-600 bg-rose-50 hover:bg-rose-600 hover:text-white rounded-lg text-[11px] font-semibold transition-colors">Borrar</button>
-                    </td>
-                </tr>
-            `).join('');
+            const badge = document.getElementById('careers-count-badge');
+            if (!tbody) return;
+            const names = getAllCareerNames();
+            if (badge) badge.textContent = `${names.length} licenciatura(s)`;
+            tbody.innerHTML = names.map(name => {
+                const encoded = encodeURIComponent(name);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHtml(name)}</td>
+                        <td class="py-2.5 px-4 text-center">
+                            <button type="button" onclick="confirmDeleteCareerByName('${encoded}')"
+                                class="px-2.5 py-1 text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 rounded-lg text-[11px] font-semibold transition-colors">
+                                Borrar
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
-        window.saveSystemCareer = function(e) {
+        window.saveSystemCareer = async function(e) {
             e.preventDefault();
-            const name = document.getElementById('sys-career-name').value.trim();
+            const inputEl = document.getElementById('sys-career-name');
+            const name = (inputEl?.value || '').trim();
             if (!name) return;
             deletedCareerNames.delete(name.toLowerCase());
-            if (!systemCareersData.includes(name)) systemCareersData.push(name);
-            if (isFirebaseReady && db && currentUserAuth) {
-                const docId = 'car-' + btoa(unescape(encodeURIComponent(name.toLowerCase()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
-                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', docId), { name, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+            if (!systemCareersData.some(c => String(c).toLowerCase() === name.toLowerCase())) {
+                systemCareersData.push(name);
             }
             document.getElementById('career-admin-form').reset();
-            saveStateToMemory(true, `Licenciatura agregada (${name})`);
             refreshAllViews();
-            renderCareersTable();
-            showToast("Licenciatura guardada en la nube.", "success");
-        };
-
-        window.deleteSystemCareer = function(encoded) {
-            const name = decodeURIComponent(encoded);
-            deletedCareerNames.add(name.toLowerCase());
-            systemCareersData = systemCareersData.filter(c => c !== name);
             if (isFirebaseReady && db && currentUserAuth) {
-                const docId = 'car-' + btoa(unescape(encodeURIComponent(name.toLowerCase()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
-                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', docId)).catch(() => {});
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', encodeURIComponent(name)), { name, updatedAt: Date.now() }).catch(() => {});
             }
-            saveStateToMemory(true, `Licenciatura eliminada (${name})`);
-            refreshAllViews();
-            renderCareersTable();
-            showToast("Licenciatura eliminada de la nube.", "success");
+            await saveStateToMemory(true, `Nueva licenciatura (${name})`);
+            showToast("Licenciatura agregada y sincronizada.", "success");
         };
 
-        window.deleteSystemCareer = function(encoded) {
-            const name = decodeURIComponent(encoded);
+        window.confirmDeleteCareerByName = async function(encodedName) {
+            const name = decodeURIComponent(encodedName || '').trim();
+            if (!name) return;
             deletedCareerNames.add(name.toLowerCase());
-            systemCareersData = systemCareersData.filter(c => c !== name);
-            saveStateToMemory(true, `Licenciatura eliminada (${name})`);
+            systemCareersData = systemCareersData.filter(c => String(c).toLowerCase() !== name.toLowerCase());
             refreshAllViews();
-            renderCareersTable();
-            showToast("Licenciatura eliminada y sincronizada.", "success");
+            if (isFirebaseReady && db && currentUserAuth) {
+                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', encodeURIComponent(name))).catch(() => {});
+            }
+            await saveStateToMemory(true, `Licenciatura eliminada (${name})`);
+            showToast(`Licenciatura "${name}" eliminada.`, "success");
         };
 
-        window.deleteSystemCareer = function(encoded) {
-            const name = decodeURIComponent(encoded);
-            systemCareersData = systemCareersData.filter(c => c !== name);
-            saveStateToMemory(true);
-            refreshAllViews();
-            renderCareersTable();
-            showToast("Licenciatura eliminada.", "success");
-        };
-
-        // ==================== IMPORTACIÓN Y EXPORTACIÓN (EXCEL Y PDF) ====================
+        // ==================== IMPORTACIÓN Y EXPORTACIÓN EXCEL / PDF ====================
         window.triggerCSVImport = function() {
             const input = document.getElementById('csv-import-input');
             if (input) {
@@ -2233,71 +2684,104 @@
                         .map(r => r.map(c => String(c ?? '').trim()))
                         .filter(r => r.some(c => c !== ''));
                 }
-                if (rows.length < 2) {
-                    showToast("El archivo no contiene filas válidas.", "error");
+                if (rows.length === 0) {
+                    showToast("El archivo no contiene datos válidos.", "error");
                     return;
                 }
-                let added = 0;
-                for (let i = 1; i < rows.length; i++) {
-                    const r = rows[i];
-                    const offset = /^\d+$/.test(r[0]) ? 1 : 0;
-                    const tipo = normalizeTipoTramite(r[offset] || 'Reincorporación');
-                    const licenciatura = r[offset + 1] || 'Sin Licenciatura';
-                    const alumno = (r[offset + 2] || '').toUpperCase();
-                    const matriculaVieja = (r[offset + 3] || 'N/A').toUpperCase();
-                    const matriculaNueva = (r[offset + 4] || '').toUpperCase();
-                    const grupoActa = (r[offset + 5] || '—').toUpperCase();
-                    const grupoInterno = (r[offset + 6] || '—').toUpperCase();
-                    const observaciones = r[offset + 7] || '';
-                    if (!matriculaNueva && !alumno) continue;
-                    const newRec = {
-                        id: 'req-' + Date.now() + '-' + i,
+
+                let startIdx = 0;
+                const firstRowNorm = rows[0].map(c => normalizeSearchText(c)).join(' ');
+                if (firstRowNorm.includes('matricula') || firstRowNorm.includes('alumno') || firstRowNorm.includes('tramite')) {
+                    startIdx = 1;
+                }
+
+                let imported = 0;
+                const nowBase = Date.now();
+                for (let i = startIdx; i < rows.length; i++) {
+                    const cols = rows[i];
+                    const offset = /^\d{1,4}$/.test(cols[0]) ? 1 : 0;
+                    const tipo = normalizeTipoTramite(cols[offset] || 'Reincorporación');
+                    const licenciatura = cols[offset + 1] || 'Licenciatura en Derecho';
+                    const alumno = (cols[offset + 2] || '').toUpperCase();
+                    const matriculaVieja = (cols[offset + 3] || '').toUpperCase();
+                    const matriculaNueva = (cols[offset + 4] || '').toUpperCase();
+                    const grupoActa = (cols[offset + 5] || 'S/G').toUpperCase();
+                    const grupoInterno = (cols[offset + 6] || grupoActa || 'S/G').toUpperCase();
+                    const observaciones = cols[offset + 7] || '';
+
+                    if (!alumno && !matriculaNueva) continue;
+
+                    const recId = 'req-' + nowBase + '-' + i;
+                    const payload = {
+                        id: recId,
                         matriculaNueva: matriculaNueva || 'SIN-MAT',
-                        matriculaVieja: matriculaVieja || 'N/A',
+                        matriculaVieja,
                         tipo,
                         licenciatura,
                         alumno: alumno || 'SIN NOMBRE',
                         grupoActa,
                         grupoInterno,
                         observaciones,
-                        updatedAt: Date.now() + i
+                        updatedAt: nowBase + i
                     };
-                    tramitesData.unshift(newRec);
-                    persistRecordToCloud(newRec);
-                    added++;
+                    tramitesData.unshift(payload);
+                    imported++;
+                    if (isFirebaseReady && db && currentUserAuth) {
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', recId), payload).catch(() => {});
+                    }
                 }
-                saveStateToMemory(true, `Importación (${added} expediente(s))`);
-                refreshAllViews();
-                showToast(`Se importaron ${added} expediente(s) y se guardaron en la nube.`, "success");
-            } catch (e) {
-                showToast("No se pudo procesar el archivo.", "error");
+
+                if (imported > 0) {
+                    refreshAllViews();
+                    await saveStateToMemory(true, `Importación masiva (${imported} registros)`);
+                    showToast(`Se importaron ${imported} registro(s) correctamente.`, "success");
+                } else {
+                    showToast("No se detectaron filas válidas para importar.", "error");
+                }
+            } catch (err) {
+                showToast("Error al procesar el archivo Excel/CSV.", "error");
             }
         };
 
         window.exportToExcel = function() {
-            const headers = ["NO.", "TRÁMITE", "LICENCIATURA DESTINO", "NOMBRE DEL ALUMNO", "MATRÍCULA ANTERIOR", "MATRÍCULA NUEVA", "GRUPO EN ACTA", "GRUPO INTERNO", "OBSERVACIONES"];
+            const headers = [
+                "NO.",
+                "TRÁMITE",
+                "LICENCIATURA DESTINO",
+                "NOMBRE DEL ALUMNO",
+                "MATRÍCULA ANTERIOR",
+                "MATRÍCULA NUEVA",
+                "GRUPO EN ACTA",
+                "GRUPO INTERNO",
+                "OBSERVACIONES"
+            ];
             const rows = tramitesData.map((r, i) => [
                 i + 1,
                 normalizeTipoTramite(r.tipo),
-                r.licenciatura,
-                r.alumno,
-                r.matriculaVieja || 'N/A',
-                r.matriculaNueva || r.matricula || '',
-                r.grupoActa || '—',
-                r.grupoInterno || '—',
-                r.observaciones || r.comentario || r.documentacion || ''
+                r.licenciatura || '',
+                r.alumno || '',
+                r.matriculaVieja || '',
+                r.matriculaNueva || '',
+                r.grupoActa || '',
+                r.grupoInterno || '',
+                r.observaciones || ''
             ]);
+
             if (typeof XLSX !== 'undefined') {
                 const ws = XLSX.utils.aoa_to_sheet([
                     ["CONTROL ESCOLAR - PADRÓN DE REINCORPORACIÓN Y EQUIVALENCIA"],
-                    [`Generado: ${new Date().toLocaleString('es-MX')} | Total: ${tramitesData.length}`],
+                    [`Exportado: ${new Date().toLocaleString('es-MX')} | Total: ${tramitesData.length} registro(s)`],
                     [],
                     headers,
                     ...rows
                 ]);
+                ws['!cols'] = [
+                    { wch: 6 }, { wch: 18 }, { wch: 32 }, { wch: 34 },
+                    { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 42 }
+                ];
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, "Reincorporación y Equivalencia");
-                XLSX.writeFile(wb, `reincorporacion_equivalencia_${tramitesData.length}.xlsx`);
+                XLSX.writeFile(wb, `reincorporacion_equivalencia_${tramitesData.length}_registros.xlsx`);
                 showToast("Archivo Excel (.xlsx) descargado.", "success");
             }
         };
@@ -2311,39 +2795,58 @@
                 docPdf.setTextColor(255, 255, 255);
                 docPdf.setFont('helvetica', 'bold');
                 docPdf.setFontSize(13);
-                docPdf.text('CONTROL ESCOLAR — REINCORPORACIÓN Y EQUIVALENCIA DE ESTUDIOS', 14, 11);
+                docPdf.text('CONTROL ESCOLAR • REINCORPORACIÓN Y EQUIVALENCIA', 14, 11);
                 docPdf.setFont('helvetica', 'normal');
-                docPdf.setFontSize(9);
-                docPdf.text(`Fecha: ${new Date().toLocaleString('es-MX')}   |   Total de Expedientes: ${tramitesData.length}`, 14, 18);
+                docPdf.setFontSize(8.5);
+                docPdf.text(`Generado: ${new Date().toLocaleString('es-MX')} | Total de registros: ${tramitesData.length}`, 14, 18);
 
                 const bodyRows = tramitesData.map((r, i) => [
                     String(i + 1),
                     normalizeTipoTramite(r.tipo),
-                    r.licenciatura,
-                    r.alumno,
-                    r.matriculaVieja || 'N/A',
-                    r.matriculaNueva || r.matricula || '',
+                    r.licenciatura || '',
+                    r.alumno || '',
+                    r.matriculaVieja || '—',
+                    r.matriculaNueva || '—',
                     r.grupoActa || '—',
                     r.grupoInterno || '—',
-                    r.observaciones || r.comentario || r.documentacion || ''
+                    r.observaciones || ''
                 ]);
 
                 if (typeof docPdf.autoTable === 'function') {
                     docPdf.autoTable({
                         startY: 29,
-                        head: [['NO.', 'TRÁMITE', 'LICENCIATURA', 'ALUMNO', 'MAT. ANTERIOR', 'MAT. NUEVA', 'GPO. ACTA', 'GPO. INTERNO', 'OBSERVACIONES']],
-                        body: bodyRows,
+                        head: [['NO.', 'TRÁMITE', 'LICENCIATURA', 'NOMBRE DEL ALUMNO', 'MAT. ANTERIOR', 'MAT. NUEVA', 'GRUPO ACTA', 'GRUPO INTERNO', 'OBSERVACIONES']],
+                        body: bodyRows.length > 0 ? bodyRows : [['—', '—', '—', 'Sin registros', '—', '—', '—', '—', '—']],
                         theme: 'grid',
-                        headStyles: { fillColor: [13, 148, 136], textColor: 255, fontSize: 7.5 },
+                        headStyles: { fillColor: [17, 94, 89], textColor: 255, fontSize: 7.5 },
                         bodyStyles: { fontSize: 7.5 },
                         margin: { left: 10, right: 10 }
                     });
                 }
-                docPdf.save(`reincorporacion_equivalencia_${tramitesData.length}.pdf`);
-                showToast("Archivo PDF generado.", "success");
+                docPdf.save(`reincorporacion_equivalencia_${tramitesData.length}_registros.pdf`);
+                showToast("Documento PDF descargado.", "success");
             } else {
                 window.print();
             }
+        };
+
+        // ==================== DIÁLOGOS Y TOASTS ====================
+        function openConfirmDialog(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        window.executeConfirmAction = async function() {
+            const cb = pendingConfirmCallback;
+            closeConfirmModal();
+            if (typeof cb === 'function') await cb();
+        };
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingConfirmCallback = null;
         };
 
         function showToast(message, type = 'info') {
@@ -2360,20 +2863,15 @@
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3200);
         }
-
-        function refreshAllViews() {
-            updateFiltersDropdowns();
-            updateDashboardStats();
-            renderTable();
-        }
+        window.showToast = showToast;
 
         window.addEventListener('DOMContentLoaded', () => {
-            initRealtimeEngine();
-            refreshAllViews();
             if (window.lucide) window.lucide.createIcons();
+            initAppStorage();
         });
     </script>
 </body>
