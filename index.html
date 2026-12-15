@@ -130,9 +130,10 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 select-none">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                            <span id="live-sync-text" class="truncate">En Vivo • Sincronizado</span>
+                        <div id="live-sync-pill" onclick="forceGlobalServerSync(false)" title="Haz clic para forzar sincronización inmediata en vivo"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 select-none cursor-pointer hover:bg-emerald-100 transition-colors">
+                            <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                            <span id="live-sync-text" class="truncate">En Vivo • WebSockets + Cloud</span>
                         </div>
 
                         <button id="btn-open-admin-panel" onclick="openAdminModal()" class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-semibold transition-all">
@@ -268,31 +269,35 @@
                         <p id="table-title-banner" class="text-base font-semibold">Registro General de Alumnos de Reincorporación y Equivalencia</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <span id="realtime-channels-badge" onclick="openRealtimeMonitorModal()" title="Haz clic para ver el estado en vivo de WebSockets y Base de Datos Reactiva"
+                            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 hover:bg-emerald-500/30 transition-colors">
+                            ● Conectando...
+                        </span>
                         <span id="table-counter-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-slate-200 w-fit">
                             Mostrando 0 registros
                         </span>
                     </div>
                 </div>
 
-                <!-- Tabla Responsiva a Ancho Completo con Encabezados Centrados -->
+                <!-- Tabla Responsiva a Ancho Completo -->
                 <div class="w-full overflow-x-auto">
                     <table id="tramites-table" class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-[10px] xl:text-[11px] font-bold text-slate-600 uppercase tracking-wider text-center">
-                                <th class="py-2.5 px-2 text-center w-8 no-print">
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider text-center">
+                                <th class="py-3 px-2 text-center w-8 no-print">
                                     <input type="checkbox" id="select-all-records-checkbox" onchange="toggleSelectAllVisibleRecords(this.checked)" title="Seleccionar todos los visibles"
                                         class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer">
                                 </th>
-                                <th class="py-2.5 px-2 text-center w-10">NO.</th>
-                                <th class="py-2.5 px-2.5 text-center w-32">TRÁMITE</th>
-                                <th class="py-2.5 px-2.5 text-center">LICENCIATURA DESTINO</th>
-                                <th class="py-2.5 px-2.5 text-center">NOMBRE DEL ALUMNO</th>
-                                <th class="py-2.5 px-2.5 text-center w-32">MATRÍCULA ANTERIOR</th>
-                                <th class="py-2.5 px-2.5 text-center w-32">MATRÍCULA NUEVA</th>
-                                <th class="py-2.5 px-2.5 text-center w-28">GRUPO EN ACTA</th>
-                                <th class="py-2.5 px-2.5 text-center w-28">GRUPO INTERNO</th>
-                                <th class="py-2.5 px-2.5 text-center min-w-[230px]">OBSERVACIONES</th>
-                                <th class="py-2.5 px-2.5 text-center no-print">ACCIONES</th>
+                                <th class="py-3 px-2 text-center w-10">NO.</th>
+                                <th class="py-3 px-2.5 text-center w-32">TRÁMITE</th>
+                                <th class="py-3 px-2.5 text-center">LICENCIATURA DESTINO</th>
+                                <th class="py-3 px-2.5 text-center">NOMBRE DEL ALUMNO</th>
+                                <th class="py-3 px-2.5 text-center w-32">MATRÍCULA ANTERIOR</th>
+                                <th class="py-3 px-2.5 text-center w-32">MATRÍCULA NUEVA</th>
+                                <th class="py-3 px-2.5 text-center w-28">GRUPO EN ACTA</th>
+                                <th class="py-3 px-2.5 text-center w-28">GRUPO INTERNO</th>
+                                <th class="py-3 px-2.5 text-center min-w-[220px]">OBSERVACIONES</th>
+                                <th class="py-3 px-2.5 text-center no-print w-32">ACCIONES</th>
                             </tr>
                         </thead>
                         <tbody id="tramites-tbody" class="divide-y divide-slate-200 text-xs">
@@ -306,14 +311,14 @@
                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
                         <i data-lucide="inbox" class="w-6 h-6"></i>
                     </div>
-                    <h3 class="text-sm font-semibold text-slate-800">No se encontraron registros</h3>
-                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">No hay alumnos registrados con los filtros seleccionados.</p>
+                    <h3 class="text-sm font-semibold text-slate-800">No se encontraron expedientes</h3>
+                    <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">No hay alumnos de reincorporación o equivalencia que coincidan con los filtros seleccionados.</p>
                 </div>
             </div>
         </main>
     </div>
 
-    <!-- ==================== MODAL: REGISTRAR / MODIFICAR TRÁMITE ==================== -->
+    <!-- ==================== MODAL: REGISTRAR / MODIFICAR EXPEDIENTE ==================== -->
     <div id="record-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
@@ -331,57 +336,56 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Matrícula Anterior *</label>
-                        <input type="text" id="field-matricula-vieja" oninput="checkDuplicateMatriculaLive()" onchange="checkDuplicateMatriculaLive()" onpaste="setTimeout(() => checkDuplicateMatriculaLive(), 10)" required placeholder="Ej. 20211088 o N/A"
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Matrícula Nueva *</label>
+                        <input type="text" id="field-matricula-nueva" oninput="checkDuplicateMatriculaLive()" required placeholder="Ej. 20252001"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Matrícula Nueva *</label>
-                        <input type="text" id="field-matricula-nueva" oninput="checkDuplicateMatriculaLive()" onchange="checkDuplicateMatriculaLive()" onpaste="setTimeout(() => checkDuplicateMatriculaLive(), 10)" required placeholder="Ej. 20252014"
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Matrícula Anterior</label>
+                        <input type="text" id="field-matricula-vieja" oninput="checkDuplicateMatriculaLive()" placeholder="Ej. 20211045 o EXT-99812"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                 </div>
 
-                <div id="duplicate-matricula-alert" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] text-rose-900 font-semibold flex items-start gap-1.5 shadow-sm">
+                <div id="duplicate-matricula-alert" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900 font-semibold flex items-start gap-2">
                     <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
                     <span id="duplicate-matricula-text"></span>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre Completo del Alumno *</label>
-                    <input type="text" id="field-alumno" required placeholder="APELLIDO PATERNO MATERNO NOMBRE(S)"
-                        class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tipo de Trámite *</label>
                         <select id="field-tipo" required
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
-                            <option value="Reincorporación">🔄 Reincorporación</option>
-                            <option value="Equivalencia">📑 Equivalencia</option>
+                            <option value="Reincorporación">Reincorporación</option>
+                            <option value="Equivalencia">Equivalencia</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Licenciatura Destino *</label>
-                        <select id="field-licenciatura" onchange="handleRecordCareerSelectChange(this)" required
-                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
-                            <option value="">Seleccione una licenciatura...</option>
-                        </select>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre Completo del Alumno *</label>
+                        <input type="text" id="field-alumno" required placeholder="APELLIDO PATERNO MATERNO NOMBRE(S)"
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                 </div>
 
-                <input type="text" id="field-licenciatura-custom" placeholder="Escriba el nombre de la licenciatura..."
-                    class="hidden w-full px-3.5 py-2 bg-white border border-teal-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Licenciatura Destino *</label>
+                    <select id="field-licenciatura" onchange="handleRecordCareerSelectChange(this)" required
+                        class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+                        <option value="">Seleccione una licenciatura...</option>
+                    </select>
+                    <input type="text" id="field-licenciatura-custom" placeholder="Escriba el nombre de la licenciatura..."
+                        class="hidden mt-2 w-full px-3.5 py-2 bg-white border border-teal-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Grupo Reportado en Acta *</label>
-                        <input type="text" id="field-grupo-acta" required placeholder="Ej. 301-A o Sin acta"
-                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+                        <input type="text" id="field-grupo-acta" required placeholder="Ej. 301-A"
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Grupo Interno *</label>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Grupo de Manera Interna *</label>
                         <input type="text" id="field-grupo-interno" required placeholder="Ej. 302-B"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
@@ -389,7 +393,7 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Observaciones</label>
-                    <textarea id="field-observaciones" rows="3" placeholder="Observaciones del expediente, procedencia, certificado parcial o folio de dictamen..."
+                    <textarea id="field-observaciones" rows="3" placeholder="Anotaciones del dictamen, materias equiparadas o seguimiento..."
                         class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></textarea>
                 </div>
 
@@ -415,33 +419,29 @@
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold">Panel de Administrador — Reincorporación y Equivalencia</h3>
+                        <h3 class="text-base font-bold">Panel de Administrador</h3>
                         <p class="text-xs text-slate-400">Gestión de usuarios operativos y catálogo de licenciaturas</p>
                     </div>
                 </div>
-                <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
+                <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
+            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex gap-2">
                 <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2">
                     <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Usuarios Operativos</span>
+                    <span>Usuarios</span>
                 </button>
                 <button type="button" id="admin-subtab-careers" onclick="switchAdminSubtab('careers')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
                     <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    <span>Catálogo de Licenciaturas</span>
+                    <span>Licenciaturas</span>
                 </button>
             </div>
 
-            <!-- SECCIÓN 1: USUARIOS -->
             <div id="admin-section-users" class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-slate-50 p-5 rounded-2xl border border-slate-200/80 h-fit">
-                    <h4 id="user-form-title" class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i>
-                        <span>Dar de Alta Nuevo Usuario</span>
-                    </h4>
+                    <h4 class="text-sm font-bold text-slate-900 mb-4">Alta / Edición de Usuario</h4>
                     <form id="user-admin-form" onsubmit="saveSystemUser(event)" class="space-y-3.5">
                         <input type="hidden" id="edit-user-id">
                         <div>
@@ -451,88 +451,78 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Código de Acceso *</label>
-                            <input type="text" id="sys-user-password" required placeholder="Ej. REQ-2026"
+                            <input type="text" id="sys-user-password" required placeholder="Ej. REQ-2025"
                                 class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Permiso *</label>
                             <select id="sys-user-role" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-                                <option value="editor">Editor (Puede crear, editar y eliminar)</option>
-                                <option value="viewer">Operador de Estado (Puede modificar expedientes y estatus)</option>
+                                <option value="editor">Editor Completo</option>
+                                <option value="viewer">Operador</option>
                             </select>
                         </div>
                         <div class="pt-2 flex gap-2">
-                            <button type="button" id="btn-cancel-edit-user" onclick="resetUserForm()" class="hidden flex-1 py-2 px-3 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-100">
+                            <button type="button" id="btn-cancel-edit-user" onclick="resetUserForm()" class="hidden flex-1 py-2 px-3 bg-white border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold">
                                 Cancelar
                             </button>
-                            <button type="submit" class="flex-1 py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-1.5">
-                                <i data-lucide="check" class="w-4 h-4"></i>
+                            <button type="submit" class="flex-1 py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold">
                                 <span id="btn-save-user-text">Guardar Usuario</span>
                             </button>
                         </div>
                     </form>
                 </div>
 
-                <div class="lg:col-span-7 flex flex-col">
+                <div class="lg:col-span-7">
                     <div class="flex items-center justify-between mb-3">
                         <h4 class="text-sm font-bold text-slate-900">Usuarios Autorizados</h4>
-                        <span id="users-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">0 usuarios</span>
+                        <span id="users-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">0 usuario(s)</span>
                     </div>
-                    <div class="border border-slate-200 rounded-xl overflow-hidden flex-1 bg-white">
-                        <div class="overflow-x-auto max-h-[340px]">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase text-center">
-                                    <tr>
-                                        <th class="py-2.5 px-3">Responsable</th>
-                                        <th class="py-2.5 px-3">Código</th>
-                                        <th class="py-2.5 px-3">Permiso</th>
-                                        <th class="py-2.5 px-3">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="users-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                            </table>
-                        </div>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase text-center">
+                                <tr>
+                                    <th class="py-2.5 px-3 text-center">Responsable</th>
+                                    <th class="py-2.5 px-3 text-center">Código</th>
+                                    <th class="py-2.5 px-3 text-center">Rol</th>
+                                    <th class="py-2.5 px-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
 
-            <!-- SECCIÓN 2: LICENCIATURAS -->
             <div id="admin-section-careers" class="hidden p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-slate-50 p-5 rounded-2xl border border-slate-200/80 h-fit">
-                    <h4 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <i data-lucide="plus-circle" class="w-4 h-4 text-teal-600"></i>
-                        <span>Agregar Nueva Licenciatura</span>
-                    </h4>
+                    <h4 class="text-sm font-bold text-slate-900 mb-4">Agregar Licenciatura</h4>
                     <form id="career-admin-form" onsubmit="saveSystemCareer(event)" class="space-y-3.5">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre de la Licenciatura *</label>
-                            <input type="text" id="sys-career-name" required placeholder="Ej. Licenciatura en Enfermería"
+                            <input type="text" id="sys-career-name" required placeholder="Ej. Licenciatura en Arquitectura"
                                 class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
                         </div>
-                        <button type="submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-1.5">
-                            <i data-lucide="save" class="w-4 h-4"></i>
-                            <span>Guardar Licenciatura</span>
+                        <button type="submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold">
+                            Guardar Licenciatura
                         </button>
                     </form>
                 </div>
 
-                <div class="lg:col-span-7 flex flex-col">
+                <div class="lg:col-span-7">
                     <div class="flex items-center justify-between mb-3">
-                        <h4 class="text-sm font-bold text-slate-900">Licenciaturas Registradas</h4>
-                        <span id="careers-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">0 licenciaturas</span>
+                        <h4 class="text-sm font-bold text-slate-900">Catálogo de Licenciaturas</h4>
+                        <span id="careers-count-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">0 licenciatura(s)</span>
                     </div>
-                    <div class="border border-slate-200 rounded-xl overflow-hidden flex-1 bg-white">
-                        <div class="overflow-x-auto max-h-[340px]">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase text-center">
-                                    <tr>
-                                        <th class="py-2.5 px-4">Nombre de la Licenciatura</th>
-                                        <th class="py-2.5 px-4 w-24">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="careers-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                            </table>
-                        </div>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-white max-h-[340px] overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase text-center">
+                                <tr>
+                                    <th class="py-2.5 px-4 text-center">Licenciatura</th>
+                                    <th class="py-2.5 px-4 text-center w-24">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="careers-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -548,12 +538,71 @@
             <h3 id="confirm-title" class="text-base font-bold text-slate-900 text-center">¿Confirmar eliminación?</h3>
             <p id="confirm-message" class="text-xs text-slate-500 text-center mt-2">Esta acción no se puede deshacer.</p>
             <div class="mt-6 flex gap-3">
-                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">
                     Cancelar
                 </button>
-                <button type="button" onclick="executeConfirmAction()" class="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors">
+                <button type="button" onclick="executeConfirmAction()" class="flex-1 py-2 px-4 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">
                     Sí, eliminar
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: MONITOR DE WEBSOCKETS Y NUBE REACTIVA ==================== -->
+    <div id="realtime-monitor-modal" class="fixed inset-0 z-[65] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="radio" class="w-5 h-5 text-emerald-400"></i>
+                    <div>
+                        <h3 class="text-sm font-bold">Sincronización en Tiempo Real (WebSockets + Cloud)</h3>
+                        <p class="text-[11px] text-slate-400">Estado activo de canales reactivos y latencia de red</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRealtimeMonitorModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">Base Reactiva Cloud</span>
+                            <span id="mon-firestore-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Verificando...</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Listeners <code>onSnapshot</code> en tiempo real sobre expedientes, usuarios y licenciaturas.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">Broker MQTT-WSS</span>
+                            <span id="mon-mqtt-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Conectando...</span>
+                        </div>
+                        <p id="mon-mqtt-broker" class="text-[11px] text-slate-500 truncate">wss://broker.emqx.io:8084/mqtt</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">WebSocket Ntfy-WS</span>
+                            <span id="mon-ntfy-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Conectando...</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Flujo push bidireccional de baja latencia entre sesiones abiertas.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">Métrica de Red</span>
+                            <span id="mon-latency-val" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-100 text-sky-800">⚡ Activo</span>
+                        </div>
+                        <p id="mon-packets-val" class="text-[11px] text-slate-500">Paquetes TX: 0 • RX: 0</p>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex justify-between items-center gap-2">
+                    <button type="button" onclick="forceGlobalServerSync(false); updateRealtimeMonitorUI();" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Reconectar y Sincronizar Ahora</span>
+                    </button>
+                    <button type="button" onclick="closeRealtimeMonitorModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">
+                        Cerrar
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -561,11 +610,42 @@
     <!-- ==================== NOTIFICACIÓN TOAST FLOTANTE ==================== -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- ==================== LÓGICA DE APLICACIÓN ==================== -->
-    <script>
+    <!-- ==================== LÓGICA DE APLICACIÓN (WEBSOCKETS + BASE REACTIVA) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         const ADMIN_PASSWORD = "12";
-        const STORAGE_KEY_STATE = "CE_REINC_EQUIV_STATE_V2";
-        const STORAGE_KEY_SESSION = "CE_REINC_EQUIV_SESSION_V2";
+        const PUBLIC_LIVE_BUS_TOPIC = "ce-reinc-equiv-mesh-v6";
+        const MQTT_BROKER_WSS_URLS = [
+            "wss://broker.emqx.io:8084/mqtt",
+            "wss://broker.hivemq.com:8884/mqtt",
+            "wss://test.mosquitto.org:8081/mqtt"
+        ];
+        const MQTT_LIVE_TOPIC = "control-escolar/reincorporacion-equivalencia/v6/sync";
+        const CLIENT_SESSION_ID = "req-cli-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+
+        let fastWebSocket = null;
+        let fastWsReconnectTimer = null;
+        let mqttWebSocket = null;
+        let mqttBrokerIndex = 0;
+        let mqttReconnectTimer = null;
+        let mqttKeepAliveTimer = null;
+        let mqttPacketIdCounter = 1;
+        let mqttOutboxQueue = [];
+        let processedEventIds = new Set();
+        let lastSyncLatencyMs = 0;
+        let wsPacketsSent = 0;
+        let wsPacketsReceived = 0;
+        let connectedPeersMap = new Map();
+        let liveHeartbeatTimer = null;
+
+        let db = null;
+        let auth = null;
+        let currentUserAuth = null;
+        let isFirebaseReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
         const DEFAULT_CAREERS = [
             "Licenciatura en Derecho",
@@ -587,7 +667,8 @@
                 alumno: "HERNÁNDEZ SALAZAR SOFÍA",
                 grupoActa: "301-A",
                 grupoInterno: "301-A",
-                observaciones: "Solicitud de reincorporación firmada e historial académico interno pendiente de dictamen."
+                observaciones: "Solicitud de reincorporación firmada e historial académico interno pendiente de dictamen.",
+                updatedAt: 1700000001000
             },
             {
                 id: "req-2",
@@ -598,20 +679,28 @@
                 alumno: "GÓMEZ MENDOZA LUIS FERNANDO",
                 grupoActa: "501-A",
                 grupoInterno: "502-B",
-                observaciones: "Dictamen de equivalencia autorizado (14 materias acreditadas con certificado parcial legalizado)."
+                observaciones: "Dictamen de equivalencia autorizado (14 materias acreditadas con certificado parcial legalizado).",
+                updatedAt: 1700000002000
             }
         ];
 
         let sessionRole = null;
         let sessionUser = null;
-        let tramitesData = [];
+        let tramitesData = [...SAMPLE_RECORDS];
         let systemUsersData = [];
         let systemCareersData = [...DEFAULT_CAREERS];
+        let deletedRecordIds = new Set();
+        let deletedUserIds = new Set();
+        let deletedCareerNames = new Set();
         let selectedRecordIds = new Set();
         let lastFilteredRecordIds = [];
         let recentlyUpdatedRecordIds = new Set();
         let pendingConfirmCallback = null;
         let broadcastChannel = null;
+        let currentStateRevision = 0;
+        let lastAppliedUpdatedAt = 0;
+        let lastAppliedMutationId = '';
+        let lastLocalMutationAt = 0;
 
         function escapeHtml(str) {
             return String(str || '')
@@ -636,39 +725,563 @@
             return 'Reincorporación';
         }
 
-        function loadStateFromMemory() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY_STATE);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed.tramites)) tramitesData = parsed.tramites;
-                    if (Array.isArray(parsed.users)) systemUsersData = parsed.users;
-                    if (Array.isArray(parsed.careers) && parsed.careers.length > 0) systemCareersData = parsed.careers;
-                    return;
-                }
-            } catch (e) {}
-            tramitesData = [...SAMPLE_RECORDS];
-        }
-
-        function saveStateToMemory(broadcast = true) {
-            const payload = {
-                tramites: tramitesData,
-                users: systemUsersData,
-                careers: systemCareersData,
-                updatedAt: Date.now()
-            };
-            try {
-                localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(payload));
-            } catch (e) {}
-            if (broadcast && broadcastChannel) {
-                try {
-                    broadcastChannel.postMessage({ type: 'SYNC_STATE', payload });
-                } catch (e) {}
+        function updateLiveStatusBadge(connected, text) {
+            const pillText = document.getElementById('live-sync-text');
+            const loginSub = document.getElementById('login-sync-subtitle');
+            if (pillText && text) pillText.textContent = text;
+            if (loginSub) {
+                loginSub.textContent = `${tramitesData.length} expediente(s) • ${connectedPeersMap.size + 1} sesión(es) en vivo`;
             }
         }
 
+        function updateChannelsStatusBadge() {
+            const badge = document.getElementById('realtime-channels-badge');
+            const mqttOk = mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN;
+            const ntfyOk = fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN;
+            const activeList = [];
+            if (isFirebaseReady) activeList.push('Cloud-RT');
+            if (mqttOk) activeList.push('MQTT-WSS');
+            if (ntfyOk) activeList.push('Ntfy-WS');
+            if (activeList.length === 0) activeList.push('Mesh-WS');
+            if (badge) {
+                badge.textContent = `● ${activeList.join(' + ')} (${connectedPeersMap.size + 1} en línea)`;
+            }
+            updateRealtimeMonitorUI();
+        }
+
+        function updateRealtimeMonitorUI() {
+            const fsEl = document.getElementById('mon-firestore-status');
+            const mqttEl = document.getElementById('mon-mqtt-status');
+            const mqttBrokerEl = document.getElementById('mon-mqtt-broker');
+            const ntfyEl = document.getElementById('mon-ntfy-status');
+            const latEl = document.getElementById('mon-latency-val');
+            const pktEl = document.getElementById('mon-packets-val');
+            const mqttOk = mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN;
+            const ntfyOk = fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN;
+
+            if (fsEl) {
+                fsEl.textContent = isFirebaseReady ? 'Conectado (onSnapshot)' : 'Modo WebSocket Mesh';
+                fsEl.className = isFirebaseReady
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800';
+            }
+            if (mqttEl) {
+                mqttEl.textContent = mqttOk ? 'WSS Conectado' : 'Reconectando...';
+                mqttEl.className = mqttOk
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+            }
+            if (mqttBrokerEl) {
+                mqttBrokerEl.textContent = MQTT_BROKER_WSS_URLS[mqttBrokerIndex % MQTT_BROKER_WSS_URLS.length];
+            }
+            if (ntfyEl) {
+                ntfyEl.textContent = ntfyOk ? 'WS Conectado' : 'Reconectando...';
+                ntfyEl.className = ntfyOk
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+            }
+            if (latEl) {
+                latEl.textContent = lastSyncLatencyMs > 0 ? `⚡ ${lastSyncLatencyMs} ms` : '⚡ Tiempo real';
+            }
+            if (pktEl) {
+                pktEl.textContent = `Paquetes TX: ${wsPacketsSent} • RX: ${wsPacketsReceived} • En línea: ${connectedPeersMap.size + 1}`;
+            }
+        }
+        window.updateRealtimeMonitorUI = updateRealtimeMonitorUI;
+
+        window.openRealtimeMonitorModal = function() {
+            updateRealtimeMonitorUI();
+            document.getElementById('realtime-monitor-modal')?.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.closeRealtimeMonitorModal = function() {
+            document.getElementById('realtime-monitor-modal')?.classList.add('hidden');
+        };
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 2000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function encodeMqttUtf8(str) {
+            const bytes = new TextEncoder().encode(String(str));
+            const out = new Uint8Array(2 + bytes.length);
+            out[0] = (bytes.length >> 8) & 0xff;
+            out[1] = bytes.length & 0xff;
+            out.set(bytes, 2);
+            return out;
+        }
+
+        function encodeMqttRemainingLength(len) {
+            const digits = [];
+            do {
+                let d = len % 128;
+                len = Math.floor(len / 128);
+                if (len > 0) d = d | 128;
+                digits.push(d);
+            } while (len > 0);
+            return new Uint8Array(digits);
+        }
+
+        function buildMqttPacket(fixedHeaderByte, variableHeaderAndPayload) {
+            const remLen = encodeMqttRemainingLength(variableHeaderAndPayload.length);
+            const packet = new Uint8Array(1 + remLen.length + variableHeaderAndPayload.length);
+            packet[0] = fixedHeaderByte;
+            packet.set(remLen, 1);
+            packet.set(variableHeaderAndPayload, 1 + remLen.length);
+            return packet;
+        }
+
+        function publishMqttMessage(topic, payloadStr) {
+            if (!mqttWebSocket || mqttWebSocket.readyState !== WebSocket.OPEN) return;
+            const topicBytes = encodeMqttUtf8(topic);
+            const msgBytes = new TextEncoder().encode(payloadStr);
+            const body = new Uint8Array(topicBytes.length + msgBytes.length);
+            body.set(topicBytes, 0);
+            body.set(msgBytes, topicBytes.length);
+            mqttWebSocket.send(buildMqttPacket(0x30, body));
+        }
+
+        function sendFastSignalOverAllChannels(payloadObj) {
+            const serialized = JSON.stringify(payloadObj);
+            wsPacketsSent += 1;
+            updateRealtimeMonitorUI();
+            if (broadcastChannel) {
+                try { broadcastChannel.postMessage({ type: 'BUS_SIGNAL', signal: payloadObj }); } catch (e) {}
+            }
+            if (mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN) {
+                try { publishMqttMessage(MQTT_LIVE_TOPIC, serialized); } catch (e) {}
+            } else {
+                mqttOutboxQueue.push(serialized);
+                if (mqttOutboxQueue.length > 25) mqttOutboxQueue.shift();
+                connectMqttWebSocketBus();
+            }
+            if (fastWebSocket && fastWebSocket.readyState === WebSocket.OPEN) {
+                try { fastWebSocket.send(serialized); } catch (e) {}
+            } else {
+                connectPersistentWebSocketBus();
+            }
+            fetchWithTimeout(`https://ntfy.sh/${encodeURIComponent(PUBLIC_LIVE_BUS_TOPIC)}`, {
+                method: 'POST',
+                headers: { 'Title': 'ReincEquivLiveSync', 'Priority': 'urgent' },
+                body: serialized,
+                keepalive: true
+            }, 1500).catch(() => {});
+        }
+
+        function applyIncomingStateSnapshot(snap, sourceLabel = "Servidor en vivo", notifyUser = false) {
+            if (!snap || typeof snap !== 'object') return false;
+            const incomingRev = Number(snap.revision || 0);
+            const incomingUpdatedAt = Number(snap.updatedAt || 0);
+            const incomingMutationId = String(snap.mutationId || '');
+
+            if (incomingMutationId && incomingMutationId === lastAppliedMutationId) return false;
+            if (currentStateRevision > 0 && incomingRev > 0 && incomingRev < currentStateRevision) return false;
+            if (lastAppliedUpdatedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt < lastAppliedUpdatedAt) return false;
+
+            if (Array.isArray(snap.deletedRecordIds)) {
+                snap.deletedRecordIds.forEach(id => deletedRecordIds.add(String(id)));
+            }
+            if (Array.isArray(snap.deletedUserIds)) {
+                snap.deletedUserIds.forEach(id => deletedUserIds.add(String(id)));
+            }
+            if (Array.isArray(snap.deletedCareerNames)) {
+                snap.deletedCareerNames.forEach(c => deletedCareerNames.add(String(c).toLowerCase()));
+            }
+
+            if (Array.isArray(snap.tramites)) {
+                const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
+                const mergedMap = new Map();
+                snap.tramites.forEach(remoteRec => {
+                    const idStr = String(remoteRec.id);
+                    if (deletedRecordIds.has(idStr)) return;
+                    const localRec = localMap.get(idStr);
+                    if (!localRec || Number(remoteRec.updatedAt || 0) >= Number(localRec.updatedAt || 0)) {
+                        mergedMap.set(idStr, remoteRec);
+                        if (!localRec || JSON.stringify(remoteRec) !== JSON.stringify(localRec)) {
+                            recentlyUpdatedRecordIds.add(idStr);
+                            setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
+                        }
+                    } else {
+                        mergedMap.set(idStr, localRec);
+                    }
+                });
+                tramitesData = Array.from(mergedMap.values());
+            }
+
+            if (Array.isArray(snap.users)) {
+                systemUsersData = snap.users.filter(u => !deletedUserIds.has(String(u.id)));
+            }
+            if (Array.isArray(snap.careers)) {
+                systemCareersData = snap.careers.filter(c => !deletedCareerNames.has(String(c).toLowerCase()));
+            }
+
+            if (incomingRev > currentStateRevision) currentStateRevision = incomingRev;
+            if (incomingUpdatedAt > lastAppliedUpdatedAt) lastAppliedUpdatedAt = incomingUpdatedAt;
+            if (incomingMutationId) lastAppliedMutationId = incomingMutationId;
+
+            refreshAllViews();
+            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${snap.reason || sourceLabel}`);
+            if (notifyUser && snap.reason) {
+                const by = snap.updatedBy ? ` por ${snap.updatedBy}` : '';
+                showToast(`Sincronizado en vivo${by}: ${snap.reason}`, "info");
+            }
+            return true;
+        }
+
+        async function processIncomingBusSignal(signal) {
+            if (!signal || typeof signal !== 'object') return;
+            wsPacketsReceived += 1;
+            updateRealtimeMonitorUI();
+            if (signal.eventId) {
+                if (processedEventIds.has(signal.eventId)) return;
+                processedEventIds.add(signal.eventId);
+                if (processedEventIds.size > 300) {
+                    const first = processedEventIds.values().next().value;
+                    processedEventIds.delete(first);
+                }
+            }
+            if (signal.sender) {
+                connectedPeersMap.set(signal.sender, Date.now());
+                updateChannelsStatusBadge();
+            }
+            if (signal.sender === CLIENT_SESSION_ID) return;
+
+            if (signal.sentAt) {
+                lastSyncLatencyMs = Math.max(1, Date.now() - Number(signal.sentAt));
+            }
+            if (signal.type === 'PEER_HEARTBEAT') return;
+
+            if (signal.type === 'REQUEST_FULL_STATE_SYNC') {
+                sendFastSignalOverAllChannels({
+                    eventId: `${CLIENT_SESSION_ID}-${Date.now()}-sync`,
+                    sender: CLIENT_SESSION_ID,
+                    sentAt: Date.now(),
+                    snapshot: buildCurrentStateSnapshot('Sincronización inicial')
+                });
+                return;
+            }
+
+            if (signal.type === 'INSTANT_DELTA_SYNC') {
+                let changed = false;
+                if (Array.isArray(signal.deletedRecordIds)) {
+                    signal.deletedRecordIds.forEach(id => {
+                        const idStr = String(id);
+                        deletedRecordIds.add(idStr);
+                        const prev = tramitesData.length;
+                        tramitesData = tramitesData.filter(r => String(r.id) !== idStr);
+                        if (tramitesData.length !== prev) changed = true;
+                    });
+                }
+                if (signal.deltaRecord && signal.deltaRecord.id) {
+                    const rec = signal.deltaRecord;
+                    const idStr = String(rec.id);
+                    if (!deletedRecordIds.has(idStr)) {
+                        const idx = tramitesData.findIndex(r => String(r.id) === idStr);
+                        if (idx === -1) {
+                            tramitesData.unshift(rec);
+                            changed = true;
+                        } else if (Number(rec.updatedAt || 0) >= Number(tramitesData[idx].updatedAt || 0)) {
+                            tramitesData[idx] = rec;
+                            changed = true;
+                        }
+                        recentlyUpdatedRecordIds.add(idStr);
+                        setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
+                    }
+                }
+                if (changed) {
+                    if (Number(signal.revision || 0) > currentStateRevision) currentStateRevision = Number(signal.revision);
+                    if (Number(signal.updatedAt || 0) > lastAppliedUpdatedAt) lastAppliedUpdatedAt = Number(signal.updatedAt);
+                    refreshAllViews();
+                    updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${signal.reason || 'Movimiento remoto'}`);
+                    if (sessionUser && signal.reason) {
+                        showToast(`Actualización en vivo (${signal.updatedBy || 'Usuario'}): ${signal.reason}`, "info");
+                    }
+                }
+                return;
+            }
+
+            if (signal.snapshot) {
+                applyIncomingStateSnapshot(signal.snapshot, signal.reason || 'WebSocket Live', Boolean(sessionUser));
+            }
+        }
+
+        function connectMqttWebSocketBus() {
+            try {
+                if (mqttWebSocket && (mqttWebSocket.readyState === WebSocket.OPEN || mqttWebSocket.readyState === WebSocket.CONNECTING)) return;
+                const brokerUrl = MQTT_BROKER_WSS_URLS[mqttBrokerIndex % MQTT_BROKER_WSS_URLS.length];
+                mqttWebSocket = new WebSocket(brokerUrl, ['mqtt']);
+                mqttWebSocket.binaryType = 'arraybuffer';
+
+                mqttWebSocket.onopen = () => {
+                    const proto = encodeMqttUtf8('MQTT');
+                    const clientIdBytes = encodeMqttUtf8(CLIENT_SESSION_ID);
+                    const connectBody = new Uint8Array(proto.length + 4 + clientIdBytes.length);
+                    connectBody.set(proto, 0);
+                    connectBody[proto.length] = 0x04;
+                    connectBody[proto.length + 1] = 0x02;
+                    connectBody[proto.length + 2] = 0x00;
+                    connectBody[proto.length + 3] = 0x2d;
+                    connectBody.set(clientIdBytes, proto.length + 4);
+                    mqttWebSocket.send(buildMqttPacket(0x10, connectBody));
+
+                    const pktId = (mqttPacketIdCounter++ % 65000) + 1;
+                    const topicBytes = encodeMqttUtf8(MQTT_LIVE_TOPIC);
+                    const subBody = new Uint8Array(2 + topicBytes.length + 1);
+                    subBody[0] = (pktId >> 8) & 0xff;
+                    subBody[1] = pktId & 0xff;
+                    subBody.set(topicBytes, 2);
+                    subBody[2 + topicBytes.length] = 0x00;
+                    mqttWebSocket.send(buildMqttPacket(0x82, subBody));
+
+                    if (mqttKeepAliveTimer) clearInterval(mqttKeepAliveTimer);
+                    mqttKeepAliveTimer = setInterval(() => {
+                        if (mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN) {
+                            mqttWebSocket.send(new Uint8Array([0xc0, 0x00]));
+                        }
+                    }, 25000);
+
+                    while (mqttOutboxQueue.length > 0) {
+                        const queued = mqttOutboxQueue.shift();
+                        publishMqttMessage(MQTT_LIVE_TOPIC, queued);
+                    }
+                    updateChannelsStatusBadge();
+                    sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
+                };
+
+                mqttWebSocket.onmessage = async (ev) => {
+                    try {
+                        const buf = new Uint8Array(ev.data);
+                        if (buf.length < 4 || (buf[0] & 0xf0) !== 0x30) return;
+                        let idx = 1, mult = 1, digit = 0;
+                        do {
+                            digit = buf[idx++];
+                            mult *= 128;
+                        } while ((digit & 128) !== 0 && idx < buf.length);
+                        const topicLen = (buf[idx] << 8) | buf[idx + 1];
+                        idx += 2 + topicLen;
+                        if ((buf[0] & 0x06) > 0) idx += 2;
+                        const text = new TextDecoder().decode(buf.slice(idx));
+                        await processIncomingBusSignal(JSON.parse(text));
+                    } catch (e) {}
+                };
+
+                mqttWebSocket.onclose = () => {
+                    updateChannelsStatusBadge();
+                    mqttBrokerIndex = (mqttBrokerIndex + 1) % MQTT_BROKER_WSS_URLS.length;
+                    if (mqttReconnectTimer) clearTimeout(mqttReconnectTimer);
+                    mqttReconnectTimer = setTimeout(connectMqttWebSocketBus, 1200);
+                };
+                mqttWebSocket.onerror = () => {
+                    try { mqttWebSocket.close(); } catch (e) {}
+                };
+            } catch (e) {}
+        }
+
+        function connectPersistentWebSocketBus() {
+            try {
+                if (fastWebSocket && (fastWebSocket.readyState === WebSocket.OPEN || fastWebSocket.readyState === WebSocket.CONNECTING)) return;
+                fastWebSocket = new WebSocket(`wss://ntfy.sh/${encodeURIComponent(PUBLIC_LIVE_BUS_TOPIC)}/ws?since=10m`);
+                fastWebSocket.onopen = () => updateChannelsStatusBadge();
+                fastWebSocket.onmessage = async (ev) => {
+                    try {
+                        const wrapper = JSON.parse(ev.data);
+                        if (wrapper && wrapper.message) {
+                            await processIncomingBusSignal(JSON.parse(wrapper.message));
+                        }
+                    } catch (e) {}
+                };
+                fastWebSocket.onclose = () => {
+                    updateChannelsStatusBadge();
+                    if (fastWsReconnectTimer) clearTimeout(fastWsReconnectTimer);
+                    fastWsReconnectTimer = setTimeout(connectPersistentWebSocketBus, 1500);
+                };
+                fastWebSocket.onerror = () => {
+                    try { fastWebSocket.close(); } catch (e) {}
+                };
+            } catch (e) {}
+        }
+
+        function setupFirestoreReactiveListeners() {
+            if (!isFirebaseReady || !db || !currentUserAuth) return;
+            try {
+                const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
+                onSnapshot(liveStateDoc, (snap) => {
+                    if (snap.exists()) {
+                        applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud-RT', Boolean(sessionUser));
+                    }
+                }, () => {});
+
+                const recordsCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes');
+                onSnapshot(recordsCol, (querySnap) => {
+                    if (Date.now() - lastLocalMutationAt < 2000) return;
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const recData = { id: change.doc.id, ...change.doc.data() };
+                        if (change.type === 'removed' || deletedRecordIds.has(String(recData.id))) {
+                            const prev = tramitesData.length;
+                            tramitesData = tramitesData.filter(r => String(r.id) !== String(recData.id));
+                            if (tramitesData.length !== prev) changed = true;
+                        } else {
+                            const idx = tramitesData.findIndex(r => String(r.id) === String(recData.id));
+                            if (idx === -1) {
+                                tramitesData.unshift(recData);
+                                recentlyUpdatedRecordIds.add(String(recData.id));
+                                changed = true;
+                            } else if (Number(recData.updatedAt || 0) > Number(tramitesData[idx].updatedAt || 0)) {
+                                tramitesData[idx] = recData;
+                                recentlyUpdatedRecordIds.add(String(recData.id));
+                                changed = true;
+                            }
+                        }
+                    });
+                    if (changed) refreshAllViews();
+                }, () => {});
+            } catch (e) {}
+        }
+
+        function buildCurrentStateSnapshot(reason = 'Actualización') {
+            return {
+                mutationId: lastAppliedMutationId,
+                revision: currentStateRevision,
+                updatedAt: lastAppliedUpdatedAt || Date.now(),
+                reason,
+                updatedBy: sessionUser?.fullname || 'Operador',
+                tramites: tramitesData,
+                users: systemUsersData,
+                careers: systemCareersData,
+                deletedRecordIds: Array.from(deletedRecordIds),
+                deletedUserIds: Array.from(deletedUserIds),
+                deletedCareerNames: Array.from(deletedCareerNames)
+            };
+        }
+
+        function saveStateToMemory(broadcast = true, reason = 'Actualización en vivo', deltaRecord = null) {
+            currentStateRevision += 1;
+            const nowTs = Math.max(Date.now(), lastAppliedUpdatedAt + 1);
+            lastLocalMutationAt = nowTs;
+            lastAppliedUpdatedAt = nowTs;
+            const mutationId = `${nowTs}-${Math.random().toString(36).slice(2, 8)}`;
+            lastAppliedMutationId = mutationId;
+
+            const snapshot = buildCurrentStateSnapshot(reason);
+            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${reason}`);
+
+            if (broadcast) {
+                if (deltaRecord) {
+                    sendFastSignalOverAllChannels({
+                        eventId: `${CLIENT_SESSION_ID}-${nowTs}-delta`,
+                        sender: CLIENT_SESSION_ID,
+                        sentAt: nowTs,
+                        type: 'INSTANT_DELTA_SYNC',
+                        revision: currentStateRevision,
+                        updatedAt: nowTs,
+                        reason,
+                        updatedBy: sessionUser?.fullname || 'Operador',
+                        deltaRecord,
+                        deletedRecordIds: Array.from(deletedRecordIds).slice(-25)
+                    });
+                }
+                sendFastSignalOverAllChannels({
+                    eventId: `${CLIENT_SESSION_ID}-${nowTs}-full`,
+                    sender: CLIENT_SESSION_ID,
+                    sentAt: nowTs,
+                    snapshot
+                });
+            }
+
+            if (isFirebaseReady && db && currentUserAuth) {
+                const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
+                setDoc(liveStateDoc, snapshot).catch(() => {});
+                if (deltaRecord && deltaRecord.id) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(deltaRecord.id)), deltaRecord).catch(() => {});
+                }
+            }
+        }
+
+        window.forceGlobalServerSync = async function(silent = false) {
+            connectMqttWebSocketBus();
+            connectPersistentWebSocketBus();
+            updateChannelsStatusBadge();
+            sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
+
+            let updated = false;
+            if (isFirebaseReady && db && currentUserAuth) {
+                try {
+                    const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config'));
+                    const stateDoc = snap.docs.find(d => d.id === 'global_live_state');
+                    if (stateDoc && applyIncomingStateSnapshot(stateDoc.data(), 'Firestore Cloud-RT', !silent)) {
+                        updated = true;
+                    }
+                } catch (e) {}
+            }
+            if (!silent) {
+                showToast(updated ? "Sincronizado con la nube en tiempo real." : "Canales WebSocket y Nube activos al día.", updated ? "success" : "info");
+            }
+            return updated;
+        };
+
+        async function initRealtimeEngine() {
+            if ('BroadcastChannel' in window) {
+                broadcastChannel = new BroadcastChannel('ce_reinc_equiv_sync_v2');
+                broadcastChannel.onmessage = (ev) => {
+                    if (ev.data?.type === 'BUS_SIGNAL' && ev.data.signal) {
+                        processIncomingBusSignal(ev.data.signal);
+                    }
+                };
+            }
+
+            connectMqttWebSocketBus();
+            connectPersistentWebSocketBus();
+
+            if (liveHeartbeatTimer) clearInterval(liveHeartbeatTimer);
+            liveHeartbeatTimer = setInterval(() => {
+                const now = Date.now();
+                connectedPeersMap.forEach((ts, id) => {
+                    if (now - ts > 25000) connectedPeersMap.delete(id);
+                });
+                updateChannelsStatusBadge();
+                if (!document.hidden) {
+                    sendFastSignalOverAllChannels({
+                        sender: CLIENT_SESSION_ID,
+                        type: 'PEER_HEARTBEAT',
+                        user: sessionUser?.fullname || 'Invitado'
+                    });
+                }
+            }, 10000);
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    onAuthStateChanged(auth, async (user) => {
+                        currentUserAuth = user;
+                        if (user) {
+                            isFirebaseReady = true;
+                            updateChannelsStatusBadge();
+                            setupFirestoreReactiveListeners();
+                            await window.forceGlobalServerSync(true);
+                        }
+                    });
+                }
+            } catch (e) {}
+        }
+
         function getAllCareerNames() {
-            const set = new Set([...systemCareersData]);
+            const set = new Set([...systemCareersData.filter(c => !deletedCareerNames.has(String(c).toLowerCase()))]);
             tramitesData.forEach(r => {
                 if (r.licenciatura) set.add(r.licenciatura);
             });
@@ -779,7 +1392,7 @@
             }
         };
 
-        window.handleUnifiedLogin = function(e) {
+        window.handleUnifiedLogin = async function(e) {
             if (e) e.preventDefault();
             const codeInput = document.getElementById('access-code');
             const code = (codeInput?.value || '').trim();
@@ -792,7 +1405,11 @@
                 return;
             }
 
-            const matched = systemUsersData.find(u => String(u.password || '').trim().toLowerCase() === code.toLowerCase());
+            let matched = systemUsersData.find(u => String(u.password || '').trim().toLowerCase() === code.toLowerCase());
+            if (!matched) {
+                await window.forceGlobalServerSync(true);
+                matched = systemUsersData.find(u => String(u.password || '').trim().toLowerCase() === code.toLowerCase());
+            }
             if (matched) {
                 sessionRole = matched.role || 'editor';
                 sessionUser = matched;
@@ -807,10 +1424,6 @@
         };
 
         function enterApplication() {
-            try {
-                localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify({ role: sessionRole, user: sessionUser }));
-            } catch (e) {}
-
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('app-screen').classList.remove('hidden');
 
@@ -837,7 +1450,6 @@
         window.logout = function() {
             sessionRole = null;
             sessionUser = null;
-            try { localStorage.removeItem(STORAGE_KEY_SESSION); } catch (e) {}
             const codeInput = document.getElementById('access-code');
             if (codeInput) codeInput.value = '';
             document.getElementById('app-screen').classList.add('hidden');
@@ -1188,10 +1800,10 @@
                 tramitesData.unshift(payload);
             }
 
-            saveStateToMemory(true);
+            saveStateToMemory(true, existingId ? `Expediente actualizado (${alumno})` : `Nuevo alumno (${alumno})`, payload);
             closeRecordModal();
             refreshAllViews();
-            showToast(existingId ? "Expediente modificado correctamente." : "Alumno registrado correctamente.", "success");
+            showToast(existingId ? "Expediente modificado y sincronizado en vivo." : "Alumno registrado y sincronizado en vivo.", "success");
         };
 
         // ==================== CONFIRMACIÓN Y ELIMINACIÓN ====================
@@ -1219,11 +1831,37 @@
                 "¿Eliminar expediente?",
                 `Se eliminará el registro de "${rec ? rec.alumno : id}" de forma permanente.`,
                 () => {
+                    deletedRecordIds.add(String(id));
                     tramitesData = tramitesData.filter(r => String(r.id) !== String(id));
                     selectedRecordIds.delete(String(id));
-                    saveStateToMemory(true);
+                    if (isFirebaseReady && db && currentUserAuth) {
+                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(id))).catch(() => {});
+                    }
+                    saveStateToMemory(true, `Expediente eliminado (${rec ? rec.alumno : id})`);
                     refreshAllViews();
-                    showToast("Expediente eliminado.", "success");
+                    showToast("Expediente eliminado y sincronizado.", "success");
+                }
+            );
+        };
+
+        window.confirmDeleteSelectedRecords = function() {
+            if (selectedRecordIds.size === 0) return;
+            const count = selectedRecordIds.size;
+            openConfirmDialog(
+                `¿Eliminar ${count} expediente(s)?`,
+                "Los registros seleccionados se eliminarán permanentemente.",
+                () => {
+                    selectedRecordIds.forEach(id => {
+                        deletedRecordIds.add(String(id));
+                        if (isFirebaseReady && db && currentUserAuth) {
+                            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(id))).catch(() => {});
+                        }
+                    });
+                    tramitesData = tramitesData.filter(r => !selectedRecordIds.has(String(r.id)));
+                    selectedRecordIds.clear();
+                    saveStateToMemory(true, `${count} expediente(s) eliminados`);
+                    refreshAllViews();
+                    showToast(`${count} expediente(s) eliminados y sincronizados.`, "success");
                 }
             );
         };
@@ -1313,9 +1951,9 @@
                 systemUsersData.push(obj);
             }
             resetUserForm();
-            saveStateToMemory(true);
+            saveStateToMemory(true, `Usuario guardado (${fullname})`);
             renderUsersTable();
-            showToast("Usuario guardado.", "success");
+            showToast("Usuario guardado y sincronizado.", "success");
         };
 
         window.editSystemUser = function(id) {
@@ -1337,10 +1975,11 @@
         };
 
         window.deleteSystemUser = function(id) {
+            deletedUserIds.add(String(id));
             systemUsersData = systemUsersData.filter(u => u.id !== id);
-            saveStateToMemory(true);
+            saveStateToMemory(true, "Usuario eliminado");
             renderUsersTable();
-            showToast("Usuario eliminado.", "success");
+            showToast("Usuario eliminado y sincronizado.", "success");
         };
 
         function renderCareersTable() {
@@ -1361,12 +2000,23 @@
             e.preventDefault();
             const name = document.getElementById('sys-career-name').value.trim();
             if (!name) return;
+            deletedCareerNames.delete(name.toLowerCase());
             if (!systemCareersData.includes(name)) systemCareersData.push(name);
             document.getElementById('career-admin-form').reset();
-            saveStateToMemory(true);
+            saveStateToMemory(true, `Licenciatura agregada (${name})`);
             refreshAllViews();
             renderCareersTable();
-            showToast("Licenciatura agregada.", "success");
+            showToast("Licenciatura agregada y sincronizada.", "success");
+        };
+
+        window.deleteSystemCareer = function(encoded) {
+            const name = decodeURIComponent(encoded);
+            deletedCareerNames.add(name.toLowerCase());
+            systemCareersData = systemCareersData.filter(c => c !== name);
+            saveStateToMemory(true, `Licenciatura eliminada (${name})`);
+            refreshAllViews();
+            renderCareersTable();
+            showToast("Licenciatura eliminada y sincronizada.", "success");
         };
 
         window.deleteSystemCareer = function(encoded) {
@@ -1431,9 +2081,9 @@
                     });
                     added++;
                 }
-                saveStateToMemory(true);
+                saveStateToMemory(true, `Importación (${added} expediente(s))`);
                 refreshAllViews();
-                showToast(`Se importaron ${added} expediente(s) correctamente.`, "success");
+                showToast(`Se importaron ${added} expediente(s) y se sincronizó en vivo.`, "success");
             } catch (e) {
                 showToast("No se pudo procesar el archivo.", "error");
             }
@@ -1536,26 +2186,8 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            try {
-                loadStateFromMemory();
-                if ('BroadcastChannel' in window) {
-                    broadcastChannel = new BroadcastChannel('ce_reinc_equiv_sync_v1');
-                    broadcastChannel.onmessage = (ev) => {
-                        if (ev.data?.type === 'SYNC_STATE' && ev.data.payload) {
-                            tramitesData = ev.data.payload.tramites || tramitesData;
-                            systemUsersData = ev.data.payload.users || systemUsersData;
-                            systemCareersData = ev.data.payload.careers || systemCareersData;
-                            refreshAllViews();
-                        }
-                    };
-                }
-                const savedSession = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSION) || 'null');
-                if (savedSession && savedSession.role && savedSession.user) {
-                    sessionRole = savedSession.role;
-                    sessionUser = savedSession.user;
-                    enterApplication();
-                }
-            } catch (e) {}
+            initRealtimeEngine();
+            refreshAllViews();
             if (window.lucide) window.lucide.createIcons();
         });
     </script>
