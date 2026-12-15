@@ -255,7 +255,7 @@
                         <span>Exportar PDF</span>
                     </button>
                     <button type="button" onclick="openRecordModal()" id="btn-new-record" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-semibold shadow-sm shadow-teal-600/20 transition-all flex items-center gap-2">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
                         <span>Registrar Alumno</span>
                     </button>
                 </div>
@@ -424,6 +424,9 @@
                     </div>
                 </div>
                 <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
             <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
                 <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2">
                     <i data-lucide="users" class="w-4 h-4"></i>
@@ -2465,6 +2468,27 @@
                     tramitesData = tramitesData.filter(r => String(r.id) !== String(recordId));
                     refreshAllViews();
                     if (isFirebaseReady && db && currentUserAuth) {
+                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordId))).catch(() => {});
+                    }
+                    await saveStateToMemory(true, `Registro eliminado (${label})`);
+                    showToast("Registro eliminado y sincronizado.", "success");
+                }
+            );
+        };
+
+        window.confirmDeleteSelectedRecords = function() {
+            if (selectedRecordIds.size === 0) return;
+            const idsToDelete = Array.from(selectedRecordIds);
+            openConfirmDialog(
+                `¿Eliminar ${idsToDelete.length} registro(s)?`,
+                "Los registros seleccionados se eliminarán permanentemente.",
+                async () => {
+                    const idSet = new Set(idsToDelete);
+                    idsToDelete.forEach(id => deletedRecordIds.add(id));
+                    selectedRecordIds.clear();
+                    tramitesData = tramitesData.filter(r => !idSet.has(String(r.id)));
+                    refreshAllViews();
+                    if (isFirebaseReady && db && currentUserAuth) {
                         const batch = writeBatch(db);
                         idsToDelete.forEach(id => {
                             batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', id));
@@ -2734,13 +2758,6 @@
                 }
 
                 if (imported > 0) {
-                    if (isFirebaseReady && db && currentUserAuth) {
-                        const batch = writeBatch(db);
-                        tramitesData.slice(0, imported).forEach(rec => {
-                            batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(rec.id)), rec);
-                        });
-                        batch.commit().catch(() => {});
-                    }
                     refreshAllViews();
                     await saveStateToMemory(true, `Importación masiva (${imported} registros)`);
                     showToast(`Se importaron ${imported} registro(s) correctamente.`, "success");
