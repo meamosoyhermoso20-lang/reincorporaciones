@@ -316,18 +316,18 @@
                 </div>
             </div>
         </main>
-            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
-                <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    <span>Usuarios</span>
-                </button>
-                <button type="button" id="admin-subtab-careers" onclick="switchAdminSubtab('careers')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
-                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    <span>Licenciaturas</span>
-                </button>
-                <button type="button" id="admin-subtab-github" onclick="switchAdminSubtab('github')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
-                    <i data-lucide="git-branch" class="w-4 h-4"></i>
-                    <span>Sincronización Global y GitHub</span>
+    </div>
+
+    <!-- ==================== MODAL: REGISTRAR / MODIFICAR ALUMNO ==================== -->
+    <div id="record-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-teal-400"></i>
+                    <h3 id="record-modal-title" class="text-base font-bold">Registrar Alumno de Reincorporación / Equivalencia</h3>
+                </div>
+                <button type="button" onclick="closeRecordModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
@@ -424,11 +424,7 @@
                     </div>
                 </div>
                 <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex gap-2">
+            <div class="px-6 pt-4 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2">
                 <button type="button" id="admin-subtab-users" onclick="switchAdminSubtab('users')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl bg-white text-teal-600 border-t border-x border-slate-200 -mb-px flex items-center gap-2">
                     <i data-lucide="users" class="w-4 h-4"></i>
                     <span>Usuarios</span>
@@ -436,6 +432,10 @@
                 <button type="button" id="admin-subtab-careers" onclick="switchAdminSubtab('careers')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
                     <i data-lucide="graduation-cap" class="w-4 h-4"></i>
                     <span>Licenciaturas</span>
+                </button>
+                <button type="button" id="admin-subtab-github" onclick="switchAdminSubtab('github')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl text-slate-500 hover:text-slate-800 flex items-center gap-2">
+                    <i data-lucide="git-branch" class="w-4 h-4"></i>
+                    <span>Sincronización Global y GitHub</span>
                 </button>
             </div>
 
@@ -736,7 +736,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const ADMIN_PASSWORD = "12";
         const PUBLIC_LIVE_BUS_TOPIC = "ce-reinc-equiv-mesh-v6";
@@ -762,7 +762,7 @@
         let wsPacketsReceived = 0;
         let connectedPeersMap = new Map();
         let liveHeartbeatTimer = null;
-
+        let firestoreUnsubscribers = [];
         let db = null;
         let auth = null;
         let currentUserAuth = null;
@@ -1110,19 +1110,31 @@
                         if (mqttWebSocket && mqttWebSocket.readyState === WebSocket.OPEN) {
                             mqttWebSocket.send(new Uint8Array([0xc0, 0x00]));
                         }
-                    }, 25000);
+                    }, 20000);
 
                     while (mqttOutboxQueue.length > 0) {
                         publishMqttMessage(MQTT_LIVE_TOPIC, mqttOutboxQueue.shift());
                     }
                     updateChannelsStatusBadge();
-                    sendFastSignalOverAllChannels({ sender: CLIENT_SESSION_ID, type: 'REQUEST_FULL_STATE_SYNC' });
+                    sendFastSignalOverAllChannels({
+                        eventId: `${CLIENT_SESSION_ID}-hello-${Date.now()}`,
+                        sender: CLIENT_SESSION_ID,
+                        sentAt: Date.now(),
+                        type: 'REQUEST_FULL_STATE_SYNC'
+                    });
                 };
 
                 mqttWebSocket.onmessage = (ev) => {
                     try {
                         const buf = new Uint8Array(ev.data);
-                        if (buf.length < 4 || (buf[0] & 0xf0) !== 0x30) return;
+                        if (buf.length < 2) return;
+                        const packetType = buf[0] & 0xf0;
+                        // CONNACK (0x20), SUBACK (0x90), PINGRESP (0xD0)
+                        if (packetType === 0x20 || packetType === 0x90 || packetType === 0xd0) {
+                            updateChannelsStatusBadge();
+                            return;
+                        }
+                        if (packetType !== 0x30 || buf.length < 4) return;
                         let idx = 1, mult = 1, remLen = 0, digit = 0;
                         do {
                             digit = buf[idx++];
@@ -1139,10 +1151,11 @@
                 };
 
                 mqttWebSocket.onclose = () => {
+                    if (mqttKeepAliveTimer) clearInterval(mqttKeepAliveTimer);
                     updateChannelsStatusBadge();
                     mqttBrokerIndex = (mqttBrokerIndex + 1) % MQTT_BROKER_WSS_URLS.length;
                     if (mqttReconnectTimer) clearTimeout(mqttReconnectTimer);
-                    mqttReconnectTimer = setTimeout(connectMqttWebSocketBus, 1500);
+                    mqttReconnectTimer = setTimeout(connectMqttWebSocketBus, 1200);
                 };
                 mqttWebSocket.onerror = () => { try { mqttWebSocket.close(); } catch (e) {} };
             } catch (e) {}
@@ -1671,19 +1684,27 @@
         };
 
         // ==================== FIRESTORE PERSISTENTE EN TIEMPO REAL ====================
+        function cleanupFirestoreListeners() {
+            while (firestoreUnsubscribers.length > 0) {
+                const unsub = firestoreUnsubscribers.pop();
+                try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+            }
+        }
+
         function setupRealtimeFirestoreListeners() {
             if (!isFirebaseReady || !db || !currentUserAuth) return;
+            cleanupFirestoreListeners();
             try {
                 const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
-                onSnapshot(liveStateDoc, (snap) => {
+                firestoreUnsubscribers.push(onSnapshot(liveStateDoc, (snap) => {
                     if (snap.exists()) {
                         isInitialCloudHydrated = true;
                         applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud', Boolean(sessionUser));
                     }
-                }, () => {});
+                }, (err) => console.warn("Listener global_live_state:", err)));
 
                 const ghSyncDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'github_sync');
-                onSnapshot(ghSyncDoc, (snap) => {
+                firestoreUnsubscribers.push(onSnapshot(ghSyncDoc, (snap) => {
                     if (snap.exists() && snap.data()?.owner && snap.data()?.repo) {
                         githubConfig = {
                             ...githubConfig,
@@ -1693,10 +1714,10 @@
                         syncUrlHashWithGithubConfig();
                         updateGithubConfigUI();
                     }
-                }, () => {});
+                }, (err) => console.warn("Listener github_sync:", err)));
 
                 const expedientesCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes');
-                onSnapshot(expedientesCol, (querySnap) => {
+                firestoreUnsubscribers.push(onSnapshot(expedientesCol, (querySnap) => {
                     let changed = false;
                     querySnap.docChanges().forEach((change) => {
                         const item = { id: change.doc.id, ...change.doc.data() };
@@ -1720,10 +1741,10 @@
                         }
                     });
                     if (changed) refreshAllViews();
-                }, () => {});
+                }, (err) => console.warn("Listener expedientes:", err)));
 
                 const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios');
-                onSnapshot(usersCol, (querySnap) => {
+                firestoreUnsubscribers.push(onSnapshot(usersCol, (querySnap) => {
                     let changed = false;
                     querySnap.docChanges().forEach((change) => {
                         const u = { id: change.doc.id, ...change.doc.data() };
@@ -1746,10 +1767,10 @@
                         ensureSharedGithubCredentials();
                         renderUsersTable();
                     }
-                }, () => {});
+                }, (err) => console.warn("Listener usuarios:", err)));
 
                 const careersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas');
-                onSnapshot(careersCol, (querySnap) => {
+                firestoreUnsubscribers.push(onSnapshot(careersCol, (querySnap) => {
                     let changed = false;
                     querySnap.docChanges().forEach((change) => {
                         const cName = String(change.doc.data()?.name || change.doc.id || '').trim();
@@ -1764,7 +1785,7 @@
                         }
                     });
                     if (changed) refreshAllViews();
-                }, () => {});
+                }, (err) => console.warn("Listener licenciaturas:", err)));
             } catch (e) {
                 console.error("Error configurando listeners de Firestore:", e);
             }
@@ -2444,31 +2465,12 @@
                     tramitesData = tramitesData.filter(r => String(r.id) !== String(recordId));
                     refreshAllViews();
                     if (isFirebaseReady && db && currentUserAuth) {
-                        deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordId))).catch(() => {});
+                        const batch = writeBatch(db);
+                        idsToDelete.forEach(id => {
+                            batch.delete(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', id));
+                        });
+                        batch.commit().catch(() => {});
                     }
-                    await saveStateToMemory(true, `Registro eliminado (${label})`);
-                    showToast("Registro eliminado y sincronizado.", "success");
-                }
-            );
-        };
-
-        window.confirmDeleteSelectedRecords = function() {
-            if (selectedRecordIds.size === 0) return;
-            const idsToDelete = Array.from(selectedRecordIds);
-            openConfirmDialog(
-                `¿Eliminar ${idsToDelete.length} registro(s) seleccionados?`,
-                "Los registros marcados se eliminarán permanentemente para todos los usuarios.",
-                async () => {
-                    const idSet = new Set(idsToDelete);
-                    idsToDelete.forEach(id => {
-                        deletedRecordIds.add(id);
-                        if (isFirebaseReady && db && currentUserAuth) {
-                            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', id)).catch(() => {});
-                        }
-                    });
-                    selectedRecordIds.clear();
-                    tramitesData = tramitesData.filter(r => !idSet.has(String(r.id)));
-                    refreshAllViews();
                     await saveStateToMemory(true, `${idsToDelete.length} registro(s) eliminados`);
                     showToast(`${idsToDelete.length} registro(s) eliminados.`, "success");
                 }
@@ -2732,6 +2734,13 @@
                 }
 
                 if (imported > 0) {
+                    if (isFirebaseReady && db && currentUserAuth) {
+                        const batch = writeBatch(db);
+                        tramitesData.slice(0, imported).forEach(rec => {
+                            batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(rec.id)), rec);
+                        });
+                        batch.commit().catch(() => {});
+                    }
                     refreshAllViews();
                     await saveStateToMemory(true, `Importación masiva (${imported} registros)`);
                     showToast(`Se importaron ${imported} registro(s) correctamente.`, "success");
@@ -2872,6 +2881,19 @@
         window.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) window.lucide.createIcons();
             initAppStorage();
+
+            window.addEventListener('online', () => {
+                connectMqttWebSocketBus();
+                connectPersistentWebSocketBus();
+                void window.forceGlobalServerSync(true);
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    connectMqttWebSocketBus();
+                    connectPersistentWebSocketBus();
+                    void window.forceGlobalServerSync(true);
+                }
+            });
         });
     </script>
 </body>
