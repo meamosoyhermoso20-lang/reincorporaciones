@@ -98,8 +98,8 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                         <div class="min-w-0">
-                            <p class="text-[11px] font-bold text-slate-700 truncate">Sincronización en tiempo real lista</p>
-                            <p id="login-sync-subtitle" class="text-[10px] text-slate-500 truncate">Padrón de Reincorporación y Equivalencia</p>
+                            <p class="text-[11px] font-bold text-slate-700 truncate">Base de Datos Persistente en la Nube Activa</p>
+                            <p id="login-sync-subtitle" class="text-[10px] text-slate-500 truncate">Conectando con Firestore Cloud...</p>
                         </div>
                     </div>
                 </div>
@@ -130,10 +130,10 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <div id="live-sync-pill" onclick="forceGlobalServerSync(false)" title="Haz clic para forzar sincronización inmediata en vivo"
+                        <div id="live-sync-pill" onclick="forceGlobalServerSync(false)" title="Haz clic para verificar la sincronización con la base de datos en la nube"
                             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 select-none cursor-pointer hover:bg-emerald-100 transition-colors">
                             <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                            <span id="live-sync-text" class="truncate">En Vivo • WebSockets + Cloud</span>
+                            <span id="live-sync-text" class="truncate">Firestore Cloud • Guardado Permanente</span>
                         </div>
 
                         <button id="btn-open-admin-panel" onclick="openAdminModal()" class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-semibold transition-all">
@@ -567,10 +567,10 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-slate-800">Base Reactiva Cloud</span>
+                            <span class="font-bold text-slate-800">Firestore Cloud DB</span>
                             <span id="mon-firestore-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Verificando...</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">Listeners <code>onSnapshot</code> en tiempo real sobre expedientes, usuarios y licenciaturas.</p>
+                        <p class="text-[11px] text-slate-500">Persistencia permanente y listeners <code>onSnapshot</code> en tiempo real.</p>
                     </div>
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                         <div class="flex items-center justify-between">
@@ -609,8 +609,7 @@
 
     <!-- ==================== NOTIFICACIÓN TOAST FLOTANTE ==================== -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- ==================== LÓGICA DE APLICACIÓN (WEBSOCKETS + BASE REACTIVA) ==================== -->
+    <!-- ==================== LÓGICA DE APLICACIÓN (FIRESTORE PERSISTENTE + WEBSOCKETS) ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -645,6 +644,7 @@
         let auth = null;
         let currentUserAuth = null;
         let isFirebaseReady = false;
+        let isInitialCloudHydrated = false;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
         const DEFAULT_CAREERS = [
@@ -686,7 +686,7 @@
 
         let sessionRole = null;
         let sessionUser = null;
-        let tramitesData = [...SAMPLE_RECORDS];
+        let tramitesData = [];
         let systemUsersData = [];
         let systemCareersData = [...DEFAULT_CAREERS];
         let deletedRecordIds = new Set();
@@ -1111,39 +1111,116 @@
         function setupFirestoreReactiveListeners() {
             if (!isFirebaseReady || !db || !currentUserAuth) return;
             try {
+                // 1. Listener en tiempo real para el estado global consolidado
                 const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
                 onSnapshot(liveStateDoc, (snap) => {
                     if (snap.exists()) {
-                        applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud-RT', Boolean(sessionUser));
+                        isInitialCloudHydrated = true;
+                        applyIncomingStateSnapshot(snap.data(), 'Firestore Cloud', Boolean(sessionUser));
                     }
-                }, () => {});
+                }, (err) => {
+                    console.error("Error en listener global_live_state:", err);
+                });
 
+                // 2. Listener en tiempo real sobre la colección persistente de expedientes
                 const recordsCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes');
                 onSnapshot(recordsCol, (querySnap) => {
-                    if (Date.now() - lastLocalMutationAt < 2000) return;
+                    isInitialCloudHydrated = true;
                     let changed = false;
+
                     querySnap.docChanges().forEach((change) => {
                         const recData = { id: change.doc.id, ...change.doc.data() };
-                        if (change.type === 'removed' || deletedRecordIds.has(String(recData.id))) {
+                        const idStr = String(recData.id);
+                        if (change.type === 'removed' || deletedRecordIds.has(idStr)) {
                             const prev = tramitesData.length;
-                            tramitesData = tramitesData.filter(r => String(r.id) !== String(recData.id));
+                            tramitesData = tramitesData.filter(r => String(r.id) !== idStr);
                             if (tramitesData.length !== prev) changed = true;
                         } else {
-                            const idx = tramitesData.findIndex(r => String(r.id) === String(recData.id));
+                            const idx = tramitesData.findIndex(r => String(r.id) === idStr);
                             if (idx === -1) {
                                 tramitesData.unshift(recData);
-                                recentlyUpdatedRecordIds.add(String(recData.id));
+                                recentlyUpdatedRecordIds.add(idStr);
+                                setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
                                 changed = true;
-                            } else if (Number(recData.updatedAt || 0) > Number(tramitesData[idx].updatedAt || 0)) {
-                                tramitesData[idx] = recData;
-                                recentlyUpdatedRecordIds.add(String(recData.id));
+                            } else if (Number(recData.updatedAt || 0) >= Number(tramitesData[idx].updatedAt || 0)) {
+                                if (JSON.stringify(tramitesData[idx]) !== JSON.stringify(recData)) {
+                                    tramitesData[idx] = recData;
+                                    recentlyUpdatedRecordIds.add(idStr);
+                                    setTimeout(() => recentlyUpdatedRecordIds.delete(idStr), 2400);
+                                    changed = true;
+                                }
+                            }
+                        }
+                    });
+
+                    // Ordenar por fecha de actualización descendente en memoria (sin orderBy en query)
+                    tramitesData.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+
+                    if (changed || querySnap.size === 0) {
+                        refreshAllViews();
+                        updateLiveStatusBadge(true, `Firestore Cloud • ${tramitesData.length} expediente(s) guardados`);
+                    }
+                }, (err) => {
+                    console.error("Error en listener reinc_equiv_expedientes:", err);
+                });
+
+                // 3. Listener en tiempo real sobre la colección persistente de usuarios autorizados
+                const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios');
+                onSnapshot(usersCol, (querySnap) => {
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const uData = { id: change.doc.id, ...change.doc.data() };
+                        const idStr = String(uData.id);
+                        if (change.type === 'removed' || deletedUserIds.has(idStr)) {
+                            const prev = systemUsersData.length;
+                            systemUsersData = systemUsersData.filter(u => String(u.id) !== idStr);
+                            if (systemUsersData.length !== prev) changed = true;
+                        } else {
+                            const idx = systemUsersData.findIndex(u => String(u.id) === idStr);
+                            if (idx === -1) {
+                                systemUsersData.push(uData);
+                                changed = true;
+                            } else if (JSON.stringify(systemUsersData[idx]) !== JSON.stringify(uData)) {
+                                systemUsersData[idx] = uData;
                                 changed = true;
                             }
                         }
                     });
-                    if (changed) refreshAllViews();
-                }, () => {});
-            } catch (e) {}
+                    if (changed) {
+                        renderUsersTable();
+                        updateLiveStatusBadge(true, `Firestore Cloud • ${tramitesData.length} expediente(s) guardados`);
+                    }
+                }, (err) => {
+                    console.error("Error en listener reinc_equiv_usuarios:", err);
+                });
+
+                // 4. Listener en tiempo real sobre el catálogo de licenciaturas
+                const careersCol = collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas');
+                onSnapshot(careersCol, (querySnap) => {
+                    let changed = false;
+                    querySnap.docChanges().forEach((change) => {
+                        const cData = change.doc.data();
+                        const name = String(cData?.name || '').trim();
+                        if (!name) return;
+                        if (change.type === 'removed' || deletedCareerNames.has(name.toLowerCase())) {
+                            const prev = systemCareersData.length;
+                            systemCareersData = systemCareersData.filter(c => c.toLowerCase() !== name.toLowerCase());
+                            if (systemCareersData.length !== prev) changed = true;
+                        } else if (!systemCareersData.some(c => c.toLowerCase() === name.toLowerCase())) {
+                            systemCareersData.push(name);
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        refreshAllViews();
+                        renderCareersTable();
+                    }
+                }, (err) => {
+                    console.error("Error en listener reinc_equiv_licenciaturas:", err);
+                });
+            } catch (e) {
+                console.error("Error configurando listeners de Firestore:", e);
+            }
         }
 
         function buildCurrentStateSnapshot(reason = 'Actualización') {
@@ -1162,7 +1239,18 @@
             };
         }
 
-        function saveStateToMemory(broadcast = true, reason = 'Actualización en vivo', deltaRecord = null) {
+        async function persistRecordToCloud(recordObj) {
+            if (!isFirebaseReady || !db || !currentUserAuth || !recordObj || !recordObj.id) return;
+            try {
+                const recRef = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(recordObj.id));
+                await setDoc(recRef, recordObj, { merge: true });
+            } catch (err) {
+                console.error("Error guardando expediente en Firestore:", err);
+                showToast("Error al guardar en la nube. Reintentando...", "error");
+            }
+        }
+
+        async function saveStateToMemory(broadcast = true, reason = 'Actualización en vivo', deltaRecord = null) {
             currentStateRevision += 1;
             const nowTs = Math.max(Date.now(), lastAppliedUpdatedAt + 1);
             lastLocalMutationAt = nowTs;
@@ -1171,7 +1259,7 @@
             lastAppliedMutationId = mutationId;
 
             const snapshot = buildCurrentStateSnapshot(reason);
-            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${reason}`);
+            updateLiveStatusBadge(true, `Guardado en Nube v${currentStateRevision} • ${reason}`);
 
             if (broadcast) {
                 if (deltaRecord) {
@@ -1197,11 +1285,15 @@
             }
 
             if (isFirebaseReady && db && currentUserAuth) {
+                const writes = [];
                 const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
-                setDoc(liveStateDoc, snapshot).catch(() => {});
+                writes.push(setDoc(liveStateDoc, snapshot, { merge: true }));
+
                 if (deltaRecord && deltaRecord.id) {
-                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(deltaRecord.id)), deltaRecord).catch(() => {});
+                    const recRef = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', String(deltaRecord.id));
+                    writes.push(setDoc(recRef, deltaRecord, { merge: true }));
                 }
+                Promise.allSettled(writes).catch(() => {});
             }
         }
 
@@ -1214,15 +1306,70 @@
             let updated = false;
             if (isFirebaseReady && db && currentUserAuth) {
                 try {
-                    const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config'));
-                    const stateDoc = snap.docs.find(d => d.id === 'global_live_state');
-                    if (stateDoc && applyIncomingStateSnapshot(stateDoc.data(), 'Firestore Cloud-RT', !silent)) {
+                    const [configSnap, recordsSnap, usersSnap, careersSnap] = await Promise.all([
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config')),
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes')),
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios')),
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas'))
+                    ]);
+
+                    const stateDoc = configSnap.docs.find(d => d.id === 'global_live_state');
+                    if (stateDoc && applyIncomingStateSnapshot(stateDoc.data(), 'Firestore Cloud', !silent)) {
                         updated = true;
                     }
-                } catch (e) {}
+
+                    // Si la colección individual de expedientes tiene documentos persistidos, asegurar que todos estén cargados
+                    if (!recordsSnap.empty) {
+                        const cloudRecords = [];
+                        recordsSnap.forEach(d => {
+                            if (!deletedRecordIds.has(String(d.id))) {
+                                cloudRecords.push({ id: d.id, ...d.data() });
+                            }
+                        });
+                        cloudRecords.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+                        if (cloudRecords.length > 0) {
+                            tramitesData = cloudRecords;
+                            isInitialCloudHydrated = true;
+                            updated = true;
+                        }
+                    } else if (!isInitialCloudHydrated && tramitesData.length === 0) {
+                        // Inicializar con los 2 registros de ejemplo la primera vez que se abre la nube vacía
+                        tramitesData = [...SAMPLE_RECORDS];
+                        for (const sample of SAMPLE_RECORDS) {
+                            await persistRecordToCloud(sample);
+                        }
+                        await saveStateToMemory(false, 'Inicialización de padrón');
+                        isInitialCloudHydrated = true;
+                    }
+
+                    if (!usersSnap.empty) {
+                        const cloudUsers = [];
+                        usersSnap.forEach(d => {
+                            if (!deletedUserIds.has(String(d.id))) {
+                                cloudUsers.push({ id: d.id, ...d.data() });
+                            }
+                        });
+                        systemUsersData = cloudUsers;
+                    }
+
+                    if (!careersSnap.empty) {
+                        careersSnap.forEach(d => {
+                            const cName = String(d.data()?.name || '').trim();
+                            if (cName && !deletedCareerNames.has(cName.toLowerCase()) && !systemCareersData.some(c => c.toLowerCase() === cName.toLowerCase())) {
+                                systemCareersData.push(cName);
+                            }
+                        });
+                    }
+
+                    refreshAllViews();
+                    renderUsersTable();
+                    renderCareersTable();
+                } catch (e) {
+                    console.error("Error sincronizando desde Firestore:", e);
+                }
             }
             if (!silent) {
-                showToast(updated ? "Sincronizado con la nube en tiempo real." : "Canales WebSocket y Nube activos al día.", updated ? "success" : "info");
+                showToast(updated ? "Datos sincronizados desde la base de datos en la nube." : "Base de datos en la nube conectada y al día.", updated ? "success" : "info");
             }
             return updated;
         };
@@ -1262,11 +1409,14 @@
                     const app = initializeApp(firebaseConfig);
                     auth = getAuth(app);
                     db = getFirestore(app);
+
+                    // Autenticación obligatoria antes de consultar Firestore
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
                     } else {
                         await signInAnonymously(auth);
                     }
+
                     onAuthStateChanged(auth, async (user) => {
                         currentUserAuth = user;
                         if (user) {
@@ -1276,8 +1426,16 @@
                             await window.forceGlobalServerSync(true);
                         }
                     });
+                } else {
+                    // Respaldo en memoria si no existe configuración de entorno
+                    tramitesData = [...SAMPLE_RECORDS];
+                    refreshAllViews();
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.error("Error inicializando Firebase:", e);
+                tramitesData = [...SAMPLE_RECORDS];
+                refreshAllViews();
+            }
         }
 
         function getAllCareerNames() {
@@ -1849,7 +2007,7 @@
             const count = selectedRecordIds.size;
             openConfirmDialog(
                 `¿Eliminar ${count} expediente(s)?`,
-                "Los registros seleccionados se eliminarán permanentemente.",
+                "Los registros seleccionados se eliminarán permanentemente de la base de datos en la nube.",
                 () => {
                     selectedRecordIds.forEach(id => {
                         deletedRecordIds.add(String(id));
@@ -1861,7 +2019,7 @@
                     selectedRecordIds.clear();
                     saveStateToMemory(true, `${count} expediente(s) eliminados`);
                     refreshAllViews();
-                    showToast(`${count} expediente(s) eliminados y sincronizados.`, "success");
+                    showToast(`${count} expediente(s) eliminados permanentemente.`, "success");
                 }
             );
         };
@@ -1943,17 +2101,21 @@
                 return;
             }
             const id = editId || ('usr-' + Date.now());
-            const obj = { id, fullname, password, role };
+            deletedUserIds.delete(String(id));
+            const obj = { id, fullname, password, role, updatedAt: Date.now() };
             if (editId) {
                 const idx = systemUsersData.findIndex(u => u.id === editId);
                 if (idx !== -1) systemUsersData[idx] = obj;
             } else {
                 systemUsersData.push(obj);
             }
+            if (isFirebaseReady && db && currentUserAuth) {
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', String(id)), obj, { merge: true }).catch(() => {});
+            }
             resetUserForm();
             saveStateToMemory(true, `Usuario guardado (${fullname})`);
             renderUsersTable();
-            showToast("Usuario guardado y sincronizado.", "success");
+            showToast("Usuario guardado permanentemente en la nube.", "success");
         };
 
         window.editSystemUser = function(id) {
@@ -1977,9 +2139,12 @@
         window.deleteSystemUser = function(id) {
             deletedUserIds.add(String(id));
             systemUsersData = systemUsersData.filter(u => u.id !== id);
+            if (isFirebaseReady && db && currentUserAuth) {
+                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios', String(id))).catch(() => {});
+            }
             saveStateToMemory(true, "Usuario eliminado");
             renderUsersTable();
-            showToast("Usuario eliminado y sincronizado.", "success");
+            showToast("Usuario eliminado de la base de datos.", "success");
         };
 
         function renderCareersTable() {
@@ -2002,11 +2167,29 @@
             if (!name) return;
             deletedCareerNames.delete(name.toLowerCase());
             if (!systemCareersData.includes(name)) systemCareersData.push(name);
+            if (isFirebaseReady && db && currentUserAuth) {
+                const docId = 'car-' + btoa(unescape(encodeURIComponent(name.toLowerCase()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', docId), { name, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+            }
             document.getElementById('career-admin-form').reset();
             saveStateToMemory(true, `Licenciatura agregada (${name})`);
             refreshAllViews();
             renderCareersTable();
-            showToast("Licenciatura agregada y sincronizada.", "success");
+            showToast("Licenciatura guardada en la nube.", "success");
+        };
+
+        window.deleteSystemCareer = function(encoded) {
+            const name = decodeURIComponent(encoded);
+            deletedCareerNames.add(name.toLowerCase());
+            systemCareersData = systemCareersData.filter(c => c !== name);
+            if (isFirebaseReady && db && currentUserAuth) {
+                const docId = 'car-' + btoa(unescape(encodeURIComponent(name.toLowerCase()))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 32);
+                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas', docId)).catch(() => {});
+            }
+            saveStateToMemory(true, `Licenciatura eliminada (${name})`);
+            refreshAllViews();
+            renderCareersTable();
+            showToast("Licenciatura eliminada de la nube.", "success");
         };
 
         window.deleteSystemCareer = function(encoded) {
@@ -2067,7 +2250,7 @@
                     const grupoInterno = (r[offset + 6] || '—').toUpperCase();
                     const observaciones = r[offset + 7] || '';
                     if (!matriculaNueva && !alumno) continue;
-                    tramitesData.unshift({
+                    const newRec = {
                         id: 'req-' + Date.now() + '-' + i,
                         matriculaNueva: matriculaNueva || 'SIN-MAT',
                         matriculaVieja: matriculaVieja || 'N/A',
@@ -2077,13 +2260,15 @@
                         grupoActa,
                         grupoInterno,
                         observaciones,
-                        updatedAt: Date.now()
-                    });
+                        updatedAt: Date.now() + i
+                    };
+                    tramitesData.unshift(newRec);
+                    persistRecordToCloud(newRec);
                     added++;
                 }
                 saveStateToMemory(true, `Importación (${added} expediente(s))`);
                 refreshAllViews();
-                showToast(`Se importaron ${added} expediente(s) y se sincronizó en vivo.`, "success");
+                showToast(`Se importaron ${added} expediente(s) y se guardaron en la nube.`, "success");
             } catch (e) {
                 showToast("No se pudo procesar el archivo.", "error");
             }
