@@ -827,6 +827,7 @@
         let lastAppliedUpdatedAt = 0;
         let lastAppliedMutationId = '';
         let lastLocalMutationAt = 0;
+        let hasUserOwnedData = false;
         let liveDraftTimer = null;
         let activeRemoteDrafts = new Map();
         let lastAppliedDraftTs = 0;
@@ -844,37 +845,59 @@
         let githubAuditLog = [];
         let githubRealtimePollTimer = null;
 
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+        // ==================== BÓVEDA LOCAL PERMANENTE (INDEXEDDB) ====================
+        const IDB_NAME = 'ControlEscolar_ReincEquiv_PermanentVault_v1';
+        const IDB_STORE = 'vault_state';
+        const IDB_KEY = 'latest_master_snapshot';
+
+        function openPermanentVaultDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) {
+                    reject(new Error('IndexedDB no disponible'));
+                    return;
+                }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    const idb = ev.target.result;
+                    if (!idb.objectStoreNames.contains(IDB_STORE)) {
+                        idb.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
         }
 
-        function normalizeSearchText(str) {
-            return String(str || '')
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
-
-        function normalizeTipoTramite(raw) {
-            const norm = normalizeSearchText(raw);
-            if (norm.includes('equiv') || norm.includes('reval')) return 'Equivalencia';
-            return 'Reincorporación';
-        }
-
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
+        async function saveSnapshotToPermanentVault(snapshot) {
             try {
-                return await fetch(url, { ...options, signal: controller.signal });
-            } finally {
-                clearTimeout(timer);
+                const idb = await openPermanentVaultDB();
+                await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put({
+                        ...snapshot,
+                        vaultSavedAt: Date.now(),
+                        hasUserOwnedData: true
+                    }, IDB_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+                idb.close();
+            } catch (e) {}
+        }
+
+        async function loadSnapshotFromPermanentVault() {
+            try {
+                const idb = await openPermanentVaultDB();
+                const data = await new Promise((resolve, reject) => {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+                idb.close();
+                return data;
+            } catch (e) {
+                return null;
             }
         }
 
@@ -1318,6 +1341,10 @@
             if (currentStateRevision > 0 && incomingRev > 0 && incomingRev < currentStateRevision) return false;
             if (lastAppliedUpdatedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt < lastAppliedUpdatedAt) return false;
 
+            if (snap.hasUserOwnedData || incomingRev > 0 || (Array.isArray(snap.tramites) && snap.tramites.some(r => !String(r.id).startsWith('req-1') && !String(r.id).startsWith('req-2')))) {
+                hasUserOwnedData = true;
+            }
+
             if (Array.isArray(snap.deletedRecordIds)) snap.deletedRecordIds.forEach(id => deletedRecordIds.add(String(id)));
             if (Array.isArray(snap.deletedUserIds)) snap.deletedUserIds.forEach(id => deletedUserIds.add(String(id)));
             if (Array.isArray(snap.deletedCareerNames)) snap.deletedCareerNames.forEach(c => deletedCareerNames.add(String(c).toLowerCase()));
@@ -1346,19 +1373,34 @@
             }
 
             if (Array.isArray(snap.users)) {
-                systemUsersData = snap.users.filter(u => !deletedUserIds.has(String(u.id)));
+                const localUsers = new Map(systemUsersData.map(u => [String(u.id), u]));
+                snap.users.forEach(remoteU => {
+                    const uid = String(remoteU.id);
+                    if (deletedUserIds.has(uid)) return;
+                    const locU = localUsers.get(uid);
+                    if (!locU || Number(remoteU.updatedAt || 0) >= Number(locU.updatedAt || 0)) {
+                        localUsers.set(uid, remoteU);
+                    }
+                });
+                systemUsersData = Array.from(localUsers.values()).filter(u => !deletedUserIds.has(String(u.id)));
                 ensureSharedGithubCredentials();
             }
             if (Array.isArray(snap.careers)) {
-                systemCareersData = snap.careers.filter(c => !deletedCareerNames.has(String(c).toLowerCase()));
+                const mergedCareers = new Set(systemCareersData.map(c => String(c)));
+                snap.careers.forEach(c => {
+                    const name = String(c || '').trim();
+                    if (name && !deletedCareerNames.has(name.toLowerCase())) mergedCareers.add(name);
+                });
+                systemCareersData = Array.from(mergedCareers).filter(c => !deletedCareerNames.has(String(c).toLowerCase()));
             }
 
             if (incomingRev > currentStateRevision) currentStateRevision = incomingRev;
             if (incomingUpdatedAt > lastAppliedUpdatedAt) lastAppliedUpdatedAt = incomingUpdatedAt;
             if (incomingMutationId) lastAppliedMutationId = incomingMutationId;
 
+            void saveSnapshotToPermanentVault(buildCurrentStateSnapshot(snap.reason || sourceLabel));
             refreshAllViews();
-            updateLiveStatusBadge(true, `En Vivo v${currentStateRevision} • ${snap.reason || sourceLabel}`);
+            updateLiveStatusBadge(true, `Guardado Permanente v${currentStateRevision} • ${snap.reason || sourceLabel}`);
             recordGithubAuditEntry(currentStateRevision, snap.reason || sourceLabel, snap.updatedBy || 'Remoto', sourceLabel);
             if (notifyUser && snap.reason) {
                 const by = snap.updatedBy ? ` por ${snap.updatedBy}` : '';
@@ -1379,6 +1421,7 @@
                 mutationId: lastAppliedMutationId,
                 revision: currentStateRevision,
                 updatedAt: lastAppliedUpdatedAt || Date.now(),
+                hasUserOwnedData: true,
                 reason,
                 updatedBy: sessionUser?.fullname || 'Operador',
                 tramites: tramitesData,
@@ -1395,6 +1438,7 @@
 
         async function saveStateToMemory(broadcast = true, reason = 'Actualización en vivo', deltaRecord = null) {
             ensureSharedGithubCredentials();
+            hasUserOwnedData = true;
             currentStateRevision += 1;
             const nowTs = Math.max(Date.now(), lastAppliedUpdatedAt + 1);
             lastLocalMutationAt = nowTs;
@@ -1403,8 +1447,9 @@
             lastAppliedMutationId = mutationId;
 
             const snapshot = buildCurrentStateSnapshot(reason);
-            updateLiveStatusBadge(true, `Guardado en Nube + GitHub v${currentStateRevision} • ${reason}`);
-            recordGithubAuditEntry(currentStateRevision, reason, sessionUser?.fullname || 'Operador', 'Live Mesh', 0);
+            await saveSnapshotToPermanentVault(snapshot);
+            updateLiveStatusBadge(true, `Guardado Permanente v${currentStateRevision} • ${reason}`);
+            recordGithubAuditEntry(currentStateRevision, reason, sessionUser?.fullname || 'Operador', 'Bóveda + Nube', 0);
 
             if (broadcast) {
                 sendFastSignalOverAllChannels({
@@ -1819,10 +1864,63 @@
                         const stateData = stateDoc.data();
                         if (applyIncomingStateSnapshot(stateData, 'Firestore Cloud', !silent)) updated = true;
                     }
+
+                    // Reconciliar también documentos individuales de expedientes, usuarios y licenciaturas en la nube
+                    const [expSnap, usrSnap, carSnap] = await Promise.all([
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes')),
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios')),
+                        getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_licenciaturas'))
+                    ]);
+
+                    if (!expSnap.empty) {
+                        hasUserOwnedData = true;
+                        const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
+                        expSnap.forEach(d => {
+                            const item = { id: d.id, ...d.data() };
+                            if (deletedRecordIds.has(String(item.id))) return;
+                            const loc = localMap.get(String(item.id));
+                            if (!loc || Number(item.updatedAt || 0) >= Number(loc.updatedAt || 0)) {
+                                localMap.set(String(item.id), item);
+                                updated = true;
+                            }
+                        });
+                        tramitesData = Array.from(localMap.values());
+                    }
+
+                    if (!usrSnap.empty) {
+                        const usrMap = new Map(systemUsersData.map(u => [String(u.id), u]));
+                        usrSnap.forEach(d => {
+                            const u = { id: d.id, ...d.data() };
+                            if (deletedUserIds.has(String(u.id))) return;
+                            const loc = usrMap.get(String(u.id));
+                            if (!loc || Number(u.updatedAt || 0) >= Number(loc.updatedAt || 0)) {
+                                usrMap.set(String(u.id), u);
+                                updated = true;
+                            }
+                        });
+                        systemUsersData = Array.from(usrMap.values());
+                        ensureSharedGithubCredentials();
+                    }
+
+                    if (!carSnap.empty) {
+                        const carSet = new Set(systemCareersData);
+                        carSnap.forEach(d => {
+                            const name = String(d.data()?.name || decodeURIComponent(d.id) || '').trim();
+                            if (name && !deletedCareerNames.has(name.toLowerCase())) {
+                                carSet.add(name);
+                            }
+                        });
+                        systemCareersData = Array.from(carSet);
+                    }
+
+                    if (updated) {
+                        await saveSnapshotToPermanentVault(buildCurrentStateSnapshot('Sincronización Cloud'));
+                        refreshAllViews();
+                    }
                 }
             } catch (e) {}
 
-            updateLiveStatusBadge(true, `Firestore Cloud + GitHub • v${currentStateRevision}`);
+            updateLiveStatusBadge(true, `Guardado Permanente • v${currentStateRevision}`);
             if (!silent) {
                 showToast(updated ? "Datos sincronizados en tiempo real." : "Ya tienes la versión más reciente.", updated ? "success" : "info");
             }
@@ -1832,7 +1930,15 @@
         async function initAppStorage() {
             loadSavedGithubConfigLocal();
             updateGithubConfigUI();
-            updateLiveStatusBadge(true, "Conectando con Firestore Cloud + GitHub...");
+            updateLiveStatusBadge(true, "Restaurando última versión guardada...");
+
+            // 1. Restaurar inmediatamente desde la bóveda local permanente (IndexedDB)
+            const localVaultSnap = await loadSnapshotFromPermanentVault();
+            if (localVaultSnap && typeof localVaultSnap === 'object') {
+                hasUserOwnedData = true;
+                isInitialCloudHydrated = true;
+                applyIncomingStateSnapshot(localVaultSnap, "Bóveda Local Permanente", false);
+            }
 
             try {
                 if ('BroadcastChannel' in window) {
@@ -1871,8 +1977,10 @@
                 }
             }, 3000);
 
+            // 2. Consultar respaldo remoto en GitHub para obtener cualquier modificación más reciente
             await fetchLatestFromGithubQuietly();
 
+            // 3. Conectar con Firestore Cloud y fusionar siempre la última modificación
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                     const firebaseConfig = JSON.parse(__firebase_config);
@@ -1894,7 +2002,13 @@
                                 updateChannelsStatusBadge();
                                 setupRealtimeFirestoreListeners();
                                 await window.forceGlobalServerSync(true);
-                                if (tramitesData.length === 0 && !isInitialCloudHydrated) {
+
+                                // Si la nube estaba vacía pero la bóveda local o GitHub ya tenían datos del usuario, subirlos a la nube
+                                if (hasUserOwnedData && currentStateRevision > 0) {
+                                    const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
+                                    setDoc(liveStateDoc, buildCurrentStateSnapshot('Sincronización de respaldo local a nube')).catch(() => {});
+                                } else if (tramitesData.length === 0 && !isInitialCloudHydrated && !hasUserOwnedData) {
+                                    // Solo sembrar ejemplos si NUNCA ha existido ningún dato ni en nube, ni en bóveda, ni en GitHub
                                     tramitesData = [...SAMPLE_RECORDS];
                                     for (const sample of SAMPLE_RECORDS) {
                                         setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', sample.id), sample).catch(() => {});
@@ -1906,14 +2020,48 @@
                         });
                     });
                 } else {
-                    if (tramitesData.length === 0) tramitesData = [...SAMPLE_RECORDS];
+                    if (tramitesData.length === 0 && !hasUserOwnedData) tramitesData = [...SAMPLE_RECORDS];
                 }
             } catch (e) {
-                if (tramitesData.length === 0) tramitesData = [...SAMPLE_RECORDS];
+                if (tramitesData.length === 0 && !hasUserOwnedData) tramitesData = [...SAMPLE_RECORDS];
             }
 
             refreshAllViews();
-            updateLiveStatusBadge(true, `Firestore Cloud + GitHub • ${tramitesData.length} registros`);
+            updateLiveStatusBadge(true, `Guardado Permanente • v${currentStateRevision} (${tramitesData.length} registros)`);
+        }
+
+        // ==================== FUNCIONES AUXILIARES DE RED Y TEXTO ====================
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function normalizeSearchText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function normalizeTipoTramite(rawTipo) {
+            const t = normalizeSearchText(rawTipo);
+            if (t.includes('equiv')) return 'Equivalencia';
+            return 'Reincorporación';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         // ==================== INICIO DE SESIÓN Y PERMISOS ====================
