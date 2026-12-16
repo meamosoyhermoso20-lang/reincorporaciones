@@ -212,7 +212,7 @@
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
                             <i data-lucide="search" class="w-4 h-4"></i>
                         </span>
-                        <input type="text" id="search-input" oninput="handleSearchInput()" placeholder="Buscar por nombre, matrícula, grupo en acta, grupo interno u observaciones..."
+                        <input type="text" id="search-input" oninput="handleSearchInput()" placeholder="Buscar por nombre, matrícula, semestral/cuatrimestral, grupo u observaciones..."
                             class="w-full pl-10 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all">
                         <button type="button" id="btn-clear-search" onclick="clearSearchInput()" title="Limpiar búsqueda"
                             class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700">
@@ -292,7 +292,7 @@
                                 <th class="py-3 px-2.5 text-center w-32">TRÁMITE</th>
                                 <th class="py-3 px-2.5 text-center">LICENCIATURA DESTINO</th>
                                 <th class="py-3 px-2.5 text-center">NOMBRE DEL ALUMNO</th>
-                                <th class="py-3 px-2.5 text-center w-32">MATRÍCULA ANTERIOR</th>
+                                <th class="py-3 px-2.5 text-center w-36">MODALIDAD</th>
                                 <th class="py-3 px-2.5 text-center w-32">MATRÍCULA NUEVA</th>
                                 <th class="py-3 px-2.5 text-center w-28">GRUPO EN ACTA</th>
                                 <th class="py-3 px-2.5 text-center w-28">GRUPO INTERNO</th>
@@ -341,9 +341,12 @@
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Matrícula Anterior</label>
-                        <input type="text" id="field-matricula-vieja" oninput="checkDuplicateMatriculaLive()" placeholder="Ej. 20211045 o EXT-99812"
-                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Modalidad (Semestral / Cuatrimestral) *</label>
+                        <select id="field-modalidad" onchange="broadcastLiveFormDraft()" required
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white">
+                            <option value="Semestral">Semestral</option>
+                            <option value="Cuatrimestral">Cuatrimestral</option>
+                        </select>
                     </div>
                 </div>
 
@@ -787,7 +790,7 @@
             {
                 id: "req-1",
                 matriculaNueva: "20252001",
-                matriculaVieja: "20211045",
+                modalidad: "Semestral",
                 tipo: "Reincorporación",
                 licenciatura: "Licenciatura en Derecho",
                 alumno: "HERNÁNDEZ SALAZAR SOFÍA",
@@ -799,7 +802,7 @@
             {
                 id: "req-2",
                 matriculaNueva: "20252002",
-                matriculaVieja: "EXT-99812",
+                modalidad: "Cuatrimestral",
                 tipo: "Equivalencia",
                 licenciatura: "Licenciatura en Administración",
                 alumno: "GÓMEZ MENDOZA LUIS FERNANDO",
@@ -1155,7 +1158,6 @@
                         const buf = new Uint8Array(ev.data);
                         if (buf.length < 2) return;
                         const packetType = buf[0] & 0xf0;
-                        // CONNACK (0x20), SUBACK (0x90), PINGRESP (0xD0)
                         if (packetType === 0x20 || packetType === 0x90 || packetType === 0xd0) {
                             updateChannelsStatusBadge();
                             return;
@@ -1305,7 +1307,7 @@
                 return;
             }
             if (signal.deltaRecord && signal.deltaRecord.id) {
-                const rec = signal.deltaRecord;
+                const rec = normalizeRecordFields(signal.deltaRecord);
                 const idStr = String(rec.id);
                 if (!deletedRecordIds.has(idStr)) {
                     const idx = tramitesData.findIndex(r => String(r.id) === idStr);
@@ -1319,6 +1321,16 @@
             if (signal.snapshot) {
                 applyIncomingStateSnapshot(signal.snapshot, 'WebSocket Live', Boolean(sessionUser));
             }
+        }
+
+        function normalizeRecordFields(raw) {
+            if (!raw || typeof raw !== 'object') return raw;
+            const modRaw = normalizeSearchText(raw.modalidad || '');
+            const modalidad = modRaw.includes('cuatri') ? 'Cuatrimestral' : 'Semestral';
+            return {
+                ...raw,
+                modalidad
+            };
         }
 
         function applyIncomingStateSnapshot(snap, sourceLabel = "Servidor en vivo", notifyUser = false) {
@@ -1350,9 +1362,10 @@
             if (Array.isArray(snap.deletedCareerNames)) snap.deletedCareerNames.forEach(c => deletedCareerNames.add(String(c).toLowerCase()));
 
             if (Array.isArray(snap.tramites)) {
-                const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
+                const localMap = new Map(tramitesData.map(r => [String(r.id), normalizeRecordFields(r)]));
                 const merged = new Map();
-                snap.tramites.forEach(remote => {
+                snap.tramites.forEach(rawRemote => {
+                    const remote = normalizeRecordFields(rawRemote);
                     const idStr = String(remote.id);
                     if (deletedRecordIds.has(idStr)) return;
                     const local = localMap.get(idStr);
@@ -1424,7 +1437,7 @@
                 hasUserOwnedData: true,
                 reason,
                 updatedBy: sessionUser?.fullname || 'Operador',
-                tramites: tramitesData,
+                tramites: tramitesData.map(normalizeRecordFields),
                 users: systemUsersData,
                 careers: systemCareersData,
                 deletedRecordIds: Array.from(deletedRecordIds),
@@ -1768,7 +1781,7 @@
                 firestoreUnsubscribers.push(onSnapshot(expedientesCol, (querySnap) => {
                     let changed = false;
                     querySnap.docChanges().forEach((change) => {
-                        const item = { id: change.doc.id, ...change.doc.data() };
+                        const item = normalizeRecordFields({ id: change.doc.id, ...change.doc.data() });
                         if (change.type === 'removed' || deletedRecordIds.has(String(item.id))) {
                             const prevLen = tramitesData.length;
                             tramitesData = tramitesData.filter(r => String(r.id) !== String(item.id));
@@ -1865,7 +1878,6 @@
                         if (applyIncomingStateSnapshot(stateData, 'Firestore Cloud', !silent)) updated = true;
                     }
 
-                    // Reconciliar también documentos individuales de expedientes, usuarios y licenciaturas en la nube
                     const [expSnap, usrSnap, carSnap] = await Promise.all([
                         getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes')),
                         getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_usuarios')),
@@ -1874,9 +1886,9 @@
 
                     if (!expSnap.empty) {
                         hasUserOwnedData = true;
-                        const localMap = new Map(tramitesData.map(r => [String(r.id), r]));
+                        const localMap = new Map(tramitesData.map(r => [String(r.id), normalizeRecordFields(r)]));
                         expSnap.forEach(d => {
-                            const item = { id: d.id, ...d.data() };
+                            const item = normalizeRecordFields({ id: d.id, ...d.data() });
                             if (deletedRecordIds.has(String(item.id))) return;
                             const loc = localMap.get(String(item.id));
                             if (!loc || Number(item.updatedAt || 0) >= Number(loc.updatedAt || 0)) {
@@ -1932,7 +1944,6 @@
             updateGithubConfigUI();
             updateLiveStatusBadge(true, "Restaurando última versión guardada...");
 
-            // 1. Restaurar inmediatamente desde la bóveda local permanente (IndexedDB)
             const localVaultSnap = await loadSnapshotFromPermanentVault();
             if (localVaultSnap && typeof localVaultSnap === 'object') {
                 hasUserOwnedData = true;
@@ -1977,10 +1988,8 @@
                 }
             }, 3000);
 
-            // 2. Consultar respaldo remoto en GitHub para obtener cualquier modificación más reciente
             await fetchLatestFromGithubQuietly();
 
-            // 3. Conectar con Firestore Cloud y fusionar siempre la última modificación
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                     const firebaseConfig = JSON.parse(__firebase_config);
@@ -2003,12 +2012,10 @@
                                 setupRealtimeFirestoreListeners();
                                 await window.forceGlobalServerSync(true);
 
-                                // Si la nube estaba vacía pero la bóveda local o GitHub ya tenían datos del usuario, subirlos a la nube
                                 if (hasUserOwnedData && currentStateRevision > 0) {
                                     const liveStateDoc = doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_config', 'global_live_state');
                                     setDoc(liveStateDoc, buildCurrentStateSnapshot('Sincronización de respaldo local a nube')).catch(() => {});
                                 } else if (tramitesData.length === 0 && !isInitialCloudHydrated && !hasUserOwnedData) {
-                                    // Solo sembrar ejemplos si NUNCA ha existido ningún dato ni en nube, ni en bóveda, ni en GitHub
                                     tramitesData = [...SAMPLE_RECORDS];
                                     for (const sample of SAMPLE_RECORDS) {
                                         setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reinc_equiv_expedientes', sample.id), sample).catch(() => {});
@@ -2054,6 +2061,12 @@
             const t = normalizeSearchText(rawTipo);
             if (t.includes('equiv')) return 'Equivalencia';
             return 'Reincorporación';
+        }
+
+        function normalizeModalidad(rawMod) {
+            const m = normalizeSearchText(rawMod);
+            if (m.includes('cuatri')) return 'Cuatrimestral';
+            return 'Semestral';
         }
 
         function escapeHtml(str) {
@@ -2358,13 +2371,14 @@
 
             const filtered = tramitesData.filter(item => {
                 const tipoNorm = normalizeTipoTramite(item.tipo);
+                const modalidadNorm = normalizeModalidad(item.modalidad);
                 if (tipoFilter && tipoNorm !== tipoFilter) return false;
                 if (licFilter && item.licenciatura !== licFilter) return false;
                 if (queryTokens.length > 0) {
                     const hay = normalizeSearchText([
                         item.alumno,
                         item.matriculaNueva,
-                        item.matriculaVieja,
+                        modalidadNorm,
                         item.licenciatura,
                         tipoNorm,
                         item.grupoActa,
@@ -2392,9 +2406,13 @@
             tbody.innerHTML = filtered.map((rec, idx) => {
                 const safeId = escapeHtml(rec.id);
                 const tipoNorm = normalizeTipoTramite(rec.tipo);
+                const modalidadNorm = normalizeModalidad(rec.modalidad);
                 const tipoBadge = tipoNorm === 'Equivalencia'
                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                     : 'bg-sky-50 text-sky-700 border-sky-200';
+                const modBadge = modalidadNorm === 'Cuatrimestral'
+                    ? 'bg-violet-50 text-violet-700 border-violet-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200';
                 const isChecked = selectedRecordIds.has(String(rec.id)) ? 'checked' : '';
                 const highlightClass = recentlyUpdatedRecordIds.has(String(rec.id)) ? 'row-live-updated' : '';
                 const liveDraft = activeRemoteDrafts.get(String(rec.id));
@@ -2419,7 +2437,11 @@
                             <div>${escapeHtml(rec.alumno)}</div>
                             ${liveDraftBadge}
                         </td>
-                        <td class="py-3 px-2.5 text-center font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(rec.matriculaVieja || '—')}</td>
+                        <td class="py-3 px-2.5 text-center whitespace-nowrap">
+                            <span class="inline-flex px-2.5 py-1 rounded-lg border text-[11px] font-bold ${modBadge}">
+                                ${escapeHtml(modalidadNorm)}
+                            </span>
+                        </td>
                         <td class="py-3 px-2.5 text-center font-mono font-bold text-teal-700 text-xs whitespace-nowrap">${escapeHtml(rec.matriculaNueva || '—')}</td>
                         <td class="py-3 px-2.5 text-center whitespace-nowrap">
                             <span class="inline-flex px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-mono text-xs font-bold">
@@ -2462,29 +2484,25 @@
         }
 
         // ==================== CAPTURA Y EDICIÓN DE EXPEDIENTES ====================
-        function findDuplicateMatriculaRecord(matNueva, matVieja, ignoreId = '') {
+        function findDuplicateMatriculaRecord(matNueva, ignoreId = '') {
             const cleanNew = String(matNueva || '').trim().toUpperCase();
-            const cleanOld = String(matVieja || '').trim().toUpperCase();
+            if (!cleanNew || cleanNew === 'SIN-MAT') return null;
             return tramitesData.find(r => {
                 if (String(r.id) === String(ignoreId || '')) return false;
                 const rNew = String(r.matriculaNueva || '').trim().toUpperCase();
-                const rOld = String(r.matriculaVieja || '').trim().toUpperCase();
-                if (cleanNew && (rNew === cleanNew || rOld === cleanNew)) return true;
-                if (cleanOld && (rNew === cleanOld || rOld === cleanOld)) return true;
-                return false;
+                return rNew === cleanNew;
             }) || null;
         }
 
         window.checkDuplicateMatriculaLive = function() {
             const existingId = document.getElementById('record-id')?.value?.trim() || '';
             const matNueva = document.getElementById('field-matricula-nueva')?.value || '';
-            const matVieja = document.getElementById('field-matricula-vieja')?.value || '';
             const dupAlert = document.getElementById('duplicate-matricula-alert');
             const dupText = document.getElementById('duplicate-matricula-text');
             const saveBtn = document.getElementById('btn-save-record');
             if (!dupAlert || !dupText) return null;
 
-            const dup = findDuplicateMatriculaRecord(matNueva, matVieja, existingId);
+            const dup = findDuplicateMatriculaRecord(matNueva, existingId);
             if (dup) {
                 dupText.textContent = `Matrícula duplicada: ya pertenece a ${dup.alumno} (${dup.licenciatura}).`;
                 dupAlert.classList.remove('hidden');
@@ -2519,7 +2537,7 @@
                 title.textContent = "Modificar Alumno de Reincorporación / Equivalencia";
                 document.getElementById('record-id').value = rec.id;
                 document.getElementById('field-matricula-nueva').value = rec.matriculaNueva || '';
-                document.getElementById('field-matricula-vieja').value = rec.matriculaVieja || '';
+                document.getElementById('field-modalidad').value = normalizeModalidad(rec.modalidad);
                 document.getElementById('field-tipo').value = normalizeTipoTramite(rec.tipo);
                 document.getElementById('field-alumno').value = rec.alumno || '';
                 updateRecordCareerSelect(rec.licenciatura || '');
@@ -2529,6 +2547,7 @@
             } else {
                 title.textContent = "Registrar Alumno de Reincorporación / Equivalencia";
                 document.getElementById('record-id').value = '';
+                document.getElementById('field-modalidad').value = 'Semestral';
                 const currentTipoFilter = document.getElementById('filter-tipo')?.value || '';
                 document.getElementById('field-tipo').value = currentTipoFilter || 'Reincorporación';
                 updateRecordCareerSelect('');
@@ -2546,7 +2565,7 @@
             e.preventDefault();
             const existingId = document.getElementById('record-id').value.trim();
             const matriculaNueva = document.getElementById('field-matricula-nueva').value.trim().toUpperCase();
-            const matriculaVieja = document.getElementById('field-matricula-vieja').value.trim().toUpperCase();
+            const modalidad = normalizeModalidad(document.getElementById('field-modalidad').value);
             const tipo = normalizeTipoTramite(document.getElementById('field-tipo').value);
             const alumno = document.getElementById('field-alumno').value.trim().toUpperCase();
             const careerSel = document.getElementById('field-licenciatura').value;
@@ -2556,12 +2575,12 @@
             const grupoInterno = document.getElementById('field-grupo-interno').value.trim().toUpperCase();
             const observaciones = document.getElementById('field-observaciones').value.trim();
 
-            if (!matriculaNueva || !alumno || !licenciatura || !grupoActa || !grupoInterno) {
+            if (!matriculaNueva || !modalidad || !alumno || !licenciatura || !grupoActa || !grupoInterno) {
                 showToast("Completa todos los campos obligatorios.", "error");
                 return;
             }
 
-            const dup = findDuplicateMatriculaRecord(matriculaNueva, matriculaVieja, existingId);
+            const dup = findDuplicateMatriculaRecord(matriculaNueva, existingId);
             if (dup) {
                 window.checkDuplicateMatriculaLive();
                 showToast(`La matrícula ya está asignada a ${dup.alumno}.`, "error");
@@ -2576,7 +2595,7 @@
             const payload = {
                 id: recordId,
                 matriculaNueva,
-                matriculaVieja,
+                modalidad,
                 tipo,
                 licenciatura,
                 alumno,
@@ -2865,7 +2884,7 @@
 
                 let startIdx = 0;
                 const firstRowNorm = rows[0].map(c => normalizeSearchText(c)).join(' ');
-                if (firstRowNorm.includes('matricula') || firstRowNorm.includes('alumno') || firstRowNorm.includes('tramite')) {
+                if (firstRowNorm.includes('matricula') || firstRowNorm.includes('alumno') || firstRowNorm.includes('tramite') || firstRowNorm.includes('modalidad')) {
                     startIdx = 1;
                 }
 
@@ -2877,7 +2896,7 @@
                     const tipo = normalizeTipoTramite(cols[offset] || 'Reincorporación');
                     const licenciatura = cols[offset + 1] || 'Licenciatura en Derecho';
                     const alumno = (cols[offset + 2] || '').toUpperCase();
-                    const matriculaVieja = (cols[offset + 3] || '').toUpperCase();
+                    const modalidad = normalizeModalidad(cols[offset + 3] || 'Semestral');
                     const matriculaNueva = (cols[offset + 4] || '').toUpperCase();
                     const grupoActa = (cols[offset + 5] || 'S/G').toUpperCase();
                     const grupoInterno = (cols[offset + 6] || grupoActa || 'S/G').toUpperCase();
@@ -2889,7 +2908,7 @@
                     const payload = {
                         id: recId,
                         matriculaNueva: matriculaNueva || 'SIN-MAT',
-                        matriculaVieja,
+                        modalidad,
                         tipo,
                         licenciatura,
                         alumno: alumno || 'SIN NOMBRE',
@@ -2923,7 +2942,7 @@
                 "TRÁMITE",
                 "LICENCIATURA DESTINO",
                 "NOMBRE DEL ALUMNO",
-                "MATRÍCULA ANTERIOR",
+                "MODALIDAD",
                 "MATRÍCULA NUEVA",
                 "GRUPO EN ACTA",
                 "GRUPO INTERNO",
@@ -2934,7 +2953,7 @@
                 normalizeTipoTramite(r.tipo),
                 r.licenciatura || '',
                 r.alumno || '',
-                r.matriculaVieja || '',
+                normalizeModalidad(r.modalidad),
                 r.matriculaNueva || '',
                 r.grupoActa || '',
                 r.grupoInterno || '',
@@ -2951,7 +2970,7 @@
                 ]);
                 ws['!cols'] = [
                     { wch: 6 }, { wch: 18 }, { wch: 32 }, { wch: 34 },
-                    { wch: 20 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 42 }
+                    { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 42 }
                 ];
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, "Reincorporación y Equivalencia");
@@ -2979,7 +2998,7 @@
                     normalizeTipoTramite(r.tipo),
                     r.licenciatura || '',
                     r.alumno || '',
-                    r.matriculaVieja || '—',
+                    normalizeModalidad(r.modalidad),
                     r.matriculaNueva || '—',
                     r.grupoActa || '—',
                     r.grupoInterno || '—',
@@ -2989,7 +3008,7 @@
                 if (typeof docPdf.autoTable === 'function') {
                     docPdf.autoTable({
                         startY: 29,
-                        head: [['NO.', 'TRÁMITE', 'LICENCIATURA', 'NOMBRE DEL ALUMNO', 'MAT. ANTERIOR', 'MAT. NUEVA', 'GRUPO ACTA', 'GRUPO INTERNO', 'OBSERVACIONES']],
+                        head: [['NO.', 'TRÁMITE', 'LICENCIATURA', 'NOMBRE DEL ALUMNO', 'MODALIDAD', 'MAT. NUEVA', 'GRUPO ACTA', 'GRUPO INTERNO', 'OBSERVACIONES']],
                         body: bodyRows.length > 0 ? bodyRows : [['—', '—', '—', 'Sin registros', '—', '—', '—', '—', '—']],
                         theme: 'grid',
                         headStyles: { fillColor: [17, 94, 89], textColor: 255, fontSize: 7.5 },
